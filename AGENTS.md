@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Conventions for AI agents working in this repo (a Planeward Community App template).
+Conventions for AI agents working in this repo (a Planeward App template). Apps run inside a Planeward workspace as the staff dashboard (`/dashboard`) and inside its community as the member experience (`/experience`); they don't need Community.
 
 ## Layout
 
@@ -13,7 +13,7 @@ Conventions for AI agents working in this repo (a Planeward Community App templa
 
 Internal packages are named `@repo/*` and are JIT TypeScript: they export `src/*.ts` directly and Vite compiles them from source. None has a build step; turbo `typecheck`, `lint` and `test` depend on `^build` as a transit node, so cached runs still see changes in internal dependencies. Workspace deps use `workspace:*`; shared versions live in the `catalog:` in `pnpm-workspace.yaml`. The public SDK, `@planeward/sdk`, comes from npm; its source is https://github.com/planeward/sdk.
 
-Local development leads with the emulator: `pnpm dev:emulator` runs the `planeward` CLI from npm (a dev dependency of each app; source https://github.com/planeward/cli), which reads `apps/tanstack-cloudflare/planeward.json`, serves a mock Planeward host, API and webhooks on `http://127.0.0.1:4605`, and starts `vite dev` with local `PLANEWARD_*` values that override `.env`. Each app has its own emulator port (`pnpm --filter @repo/<name> dev:emulator`). Keep each manifest's `scopes` in step with what the app calls, and its `dev.command`/`dev.url` in step with the `dev` script. `pnpm dev` runs each app with its own `.env` against hosted Planeward (localhost Experience/Dashboard URLs in the publisher's own workspace; webhooks need a public https URL) and must keep working without the emulator. Hosted and production steps live in `docs/going-live.md` and `docs/deploying-to-cloudflare.md`; don't repeat them elsewhere.
+Local development leads with the emulator: `pnpm dev:emulator` runs the `planeward` CLI from npm (a dev dependency of each app; source https://github.com/planeward/cli), which reads `apps/tanstack-cloudflare/planeward.json`, serves a mock Planeward host, API and webhooks on `http://127.0.0.1:4605`, and starts `vite dev` with local `PLANEWARD_*` values that override `.env`. Each app has its own emulator port (`pnpm --filter @repo/<name> dev:emulator`). Keep each manifest's `scopes` in step with what the app calls, its `dev.command`/`dev.url` in step with the `dev` script, and its `dev.grants` keys in step with `src/lib/permissions.ts`. `pnpm dev` runs each app with its own `.env` against hosted Planeward (localhost Experience/Dashboard URLs in the publisher's own workspace; webhooks need a public https URL) and must keep working without the emulator. Hosted and production steps live in `docs/going-live.md` and `docs/deploying-to-cloudflare.md`; don't repeat them elsewhere.
 
 Docs: `docs/how-it-works.md` (architecture), `docs/going-live.md` (hosted Planeward, webhooks, dev vs production apps), `docs/adding-an-app.md`, `docs/deploying-to-cloudflare.md`. Platform behavior (token claims, scopes, endpoints, webhook events) is documented at https://docs.planeward.com/docs/apps; check it before assuming an API.
 
@@ -40,6 +40,7 @@ After editing files, run Prettier on the changed paths: `pnpm exec prettier --wr
 ## Rules
 
 - **Every API route calls `requireViewer(request)`** from `@/lib/planeward` first (`{ role: "admin" }` for staff-only routes). Return its `response` when `ok` is false.
+- **Every write route checks a permission** with `requireViewer(request, { permission: "<key>" })`, not just a valid viewer. Declare the key in `src/lib/permissions.ts` (served publicly at `/.well-known/planeward-permissions`): community keys for experience routes, dashboard keys for dashboard routes (keep `role: "admin"` there too). Admins get no keys automatically. Hide UI with `can(useViewerClaims(), key)` from `@repo/planeward/client`, but never rely on it.
 - **Scope data by claims only.** `installationId`, `channelId` and the author (`sub`) come from the verified viewer, never from the request body, query or headers. The one deliberate exception is an admin choosing a _target_ channel (`/api/announce`): the installation still comes from the claims, and Planeward enforces which channels the app may post to.
 - Use `planewardForViewer(viewer)` (also from `@/lib/planeward`) for Planeward API calls, and `planewardForInstallation(envelope.installationId)` inside webhook handlers; never build a client from a client-supplied installation id.
 - Webhooks go through `handlePlanewardWebhook`; do not process a payload before signature verification.
@@ -51,7 +52,7 @@ After editing files, run Prettier on the changed paths: `pnpm exec prettier --wr
 
 ## TanStack Start
 
-- Pages and API routes live in `src/routes`. API routes are `createFileRoute("/api/...")({ server: { handlers: { GET, POST } } })` wrapping plain `(request: Request) => Response` functions.
+- Pages and API routes live in `src/routes` (`[.]well-known/` escapes the dot for `/.well-known/...`). API routes are `createFileRoute("/api/...")({ server: { handlers: { GET, POST } } })` wrapping plain `(request: Request) => Response` functions.
 - `src/routeTree.gen.ts` is generated by `vite dev` / `vite build` and committed so `tsc` works in CI. Never edit it by hand.
 - Code that needs env or request headers for a page runs in a `createServerFn` called from the route's `loader` (see `src/routes/index.tsx`); a loader alone also runs in the browser on client navigation.
 - `vite.config.ts` denies `@repo/planeward/server` and `@repo/planeward/env` in the client build (`importProtection`). Keep it.
