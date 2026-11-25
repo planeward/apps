@@ -16,6 +16,6 @@ export const env = createEnv({
   },
   runtimeEnv: process.env,
   emptyStringAsUndefined: true,
-  // Lets `next build` and CI run without real credentials.
+  // Lets `vite build` and CI run without real credentials.
   skipValidation: process.env.SKIP_ENV_VALIDATION === "1",
 });

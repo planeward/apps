@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "prettier": "@repo/prettier-config/next",
+  "prettier": "@repo/prettier-config/react",
   "exports": {
     "./client": "./src/client.tsx",
     "./server": "./src/server.ts",

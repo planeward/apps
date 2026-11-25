@@ -56,7 +56,7 @@ export type PlanewardServerStore = WebhookStore & {
 
 /**
  * Binds `requireViewer` and `handlePlanewardWebhook` to the app's storage.
- * Call it once per app (see `apps/web/src/lib/planeward.ts`).
+ * Call it once per app (see `apps/tanstack-cloudflare/src/lib/planeward.ts`).
  */
 export function createPlanewardServer(store: PlanewardServerStore) {
   return {

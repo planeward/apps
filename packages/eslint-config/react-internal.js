@@ -6,7 +6,7 @@ import { createBaseConfig } from "./base.js";
 import { sharedReactRules } from "./rules.js";
 
 /**
- * Base config plus React rules, for internal React packages (not Next apps).
+ * Base config plus React rules, for internal React packages and Planeward apps.
  *
  * @param {{ tsconfigPath?: string; ignores?: string[] }} [options]
  * @returns {import('eslint').Linter.Config[]}

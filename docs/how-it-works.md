@@ -1,51 +1,41 @@
 # How it works
 
-A Planeward Community App is your own web app (here Next.js or TanStack Start) that Planeward shows in an iframe inside a community. This page covers how this repo is put together and how a request flows through it. For the platform side (tokens, scopes, webhook events), see the [Planeward docs](https://docs.planeward.com/docs/apps).
+A Planeward Community App is your own web app (here TanStack Start on Cloudflare Workers) that Planeward shows in an iframe inside a community. This page covers how this repo is put together and how a request flows through it. For the platform side (tokens, scopes, webhook events), see the [Planeward docs](https://docs.planeward.com/docs/apps).
 
 ## The repo
 
 ```
 apps/
-  web/                    one Planeward app, runs on any Node host (copy it to add more)
+  tanstack-cloudflare/    one Planeward app on Cloudflare Workers (copy it to add more)
     .env.example          this app's env; copy to .env
     compose.yml           this app's local Postgres
     drizzle.config.ts     drizzle-kit config; reads this app's .env
     drizzle/              generated migrations
-    src/db/               Drizzle schema, client, DATABASE_URL
+    wrangler.jsonc        the Worker (name, entry, compatibility flags)
+    vite.config.ts        TanStack Start + @cloudflare/vite-plugin (dev and build run in workerd)
+    planeward.json        manifest for the local emulator (paths, scopes, dev command)
+    src/db/               Drizzle schema, per-request getDb(), DATABASE_URL
     src/lib/planeward.ts  binds requireViewer and webhooks to this app's database
-    src/app/              setup page, /experience, /dashboard, API routes
-  vercel/                 the same app, plus vercel.json (Vercel install and build commands)
-  cloudflare/             the same app on Cloudflare Workers: wrangler.jsonc,
-                          open-next.config.ts, and a per-request getDb() in src/db/client.ts
-  tanstack/               the same app on TanStack Start (Vite + Nitro), any Node host;
-                          pages and API routes in src/routes, setup data from a server function
-  tanstack-vercel/        the TanStack app, plus vercel.json
-  tanstack-cloudflare/    the TanStack app on Workers: @cloudflare/vite-plugin, wrangler.jsonc,
-                          and a per-request getDb() in src/db/client.ts
+    src/routes/           setup page, /experience, /dashboard, API routes
 packages/
   planeward/              @repo/planeward: React provider and hooks, server helpers
   ui/                     @repo/ui: shadcn/ui components and the Tailwind v4 theme
   *-config/               shared TypeScript, ESLint and Prettier configs
 ```
 
-The iframe handshake, token verification, webhook verification and API client come from [`@planeward/sdk`](https://github.com/planeward/sdk) on npm. `@repo/planeward` wraps it for React apps (Next.js or TanStack Start).
+The iframe handshake, token verification, webhook verification and API client come from [`@planeward/sdk`](https://github.com/planeward/sdk) on npm. `@repo/planeward` wraps it for React.
 
 ## One app, one of everything
 
 Each folder in `apps/` is a separate Planeward app. Nothing app-specific lives at the repo root, so apps never share credentials, data or deployments. To add one, see [Adding an app](adding-an-app.md).
 
-The template ships the same Board app in two frameworks, each for three kinds of host. Copy the one that matches your framework and where you'll deploy:
+`apps/tanstack-cloudflare` is the template: the Board example on TanStack Start, deployed as a Cloudflare Worker ([guide](deploying-to-cloudflare.md)). New apps start as copies of it.
 
-| App                        | Framework      | Port | Postgres | Emulator | Deploys to                                               |
-| -------------------------- | -------------- | ---- | -------- | -------- | -------------------------------------------------------- |
-| `apps/web`                 | Next.js        | 3005 | 5433     | 4600     | Any Node host ([guide](deploying-with-node.md))          |
-| `apps/vercel`              | Next.js        | 3006 | 5434     | 4601     | Vercel ([guide](deploying-to-vercel.md))                 |
-| `apps/cloudflare`          | Next.js        | 3007 | 5435     | 4602     | Cloudflare Workers ([guide](deploying-to-cloudflare.md)) |
-| `apps/tanstack`            | TanStack Start | 3008 | 5436     | 4603     | Any Node host ([guide](deploying-with-node.md))          |
-| `apps/tanstack-vercel`     | TanStack Start | 3009 | 5437     | 4604     | Vercel ([guide](deploying-to-vercel.md))                 |
-| `apps/tanstack-cloudflare` | TanStack Start | 3010 | 5438     | 4605     | Cloudflare Workers ([guide](deploying-to-cloudflare.md)) |
+| App                        | Port | Postgres | Emulator |
+| -------------------------- | ---- | -------- | -------- |
+| `apps/tanstack-cloudflare` | 3010 | 5438     | 4605     |
 
-Within a framework they differ only in host config and, on Cloudflare, in the database client: a Worker can't reuse a connection across requests, so the Cloudflare apps call `getDb()` per request where the others import a shared `db`. Across frameworks the API routes, `src/lib`, `src/db` and components are the same code; only the page and route wiring differs (`src/app` for Next.js, `src/routes` for TanStack Start).
+A Worker can't reuse a connection across requests, so the app calls `getDb()` per request instead of importing a shared client.
 
 | Per app (`apps/<name>`)                        | Why                                                                                               |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -54,8 +44,8 @@ Within a framework they differ only in host config and, on Cloudflare, in the da
 | `compose.yml`                                  | Its own local Postgres, with its own Compose project `name`, host port and volume                 |
 | `src/db`, `drizzle/`                           | Its own schema and migrations                                                                     |
 | `src/lib/planeward.ts`                         | Passes its database to `createPlanewardServer`                                                    |
-| Port in `package.json` and `planeward.json`    | `pnpm dev` runs every app at once, so each needs its own port                                     |
-| Deployment                                     | Its own Node service, Vercel project or Worker, with `apps/<name>` as its root                    |
+| Ports in `package.json` and `planeward.json`   | `pnpm dev` runs every app at once, so each needs its own app and emulator port                    |
+| Worker (`wrangler.jsonc` `name`)               | Its own Worker and Workers Builds project, with `apps/<name>` as its root                         |
 
 Shared code lives in `packages/`. `@repo/planeward` never imports a database. It gets storage through `createPlanewardServer(store)`, which each app calls once.
 
@@ -82,22 +72,22 @@ flowchart LR
   pw -->|"signed webhooks"| server
 ```
 
-In production, "your app" is your deployed URL. In development it's `http://localhost:3005`, and Planeward is either the local emulator or hosted Planeward:
+In production, "your app" is your deployed URL. In development it's `http://localhost:3010`, and Planeward is either the local emulator or hosted Planeward:
 
-- **Emulator** (`pnpm dev:emulator`): `planeward dev` plays every Planeward part of the diagram on `http://127.0.0.1:4600` (see below).
-- **Hosted Planeward, your own workspace** (`pnpm dev`): register `http://localhost:3005` Experience and Dashboard URLs. The member's browser loads the iframe from your machine, and token verification and API calls are outbound, so they work too. Only webhooks need a public `https` URL: run a tunnel for the webhook URL, or test webhooks in the emulator ([Going live](going-live.md#webhooks)).
+- **Emulator** (`pnpm dev:emulator`): `planeward dev` plays every Planeward part of the diagram on `http://127.0.0.1:4605` (see below).
+- **Hosted Planeward, your own workspace** (`pnpm dev`): register `http://localhost:3010` Experience and Dashboard URLs. The member's browser loads the iframe from your machine, and token verification and API calls are outbound, so they work too. Only webhooks need a public `https` URL: run a tunnel for the webhook URL, or test webhooks in the emulator ([Going live](going-live.md#webhooks)).
 
 ## The local emulator
 
 ```mermaid
 flowchart LR
-  subgraph emulator["planeward dev (127.0.0.1:4600)"]
+  subgraph emulator["planeward dev (127.0.0.1:4605)"]
     hostui["Host UI<br/>viewer switcher · theme<br/>Activity · Requests · Webhooks"]
     api["Mock v1 API + JWKS<br/>scopes from planeward.json"]
     sender["Webhook sender"]
   end
 
-  subgraph yours["next dev (localhost:3005)"]
+  subgraph yours["vite dev in workerd (localhost:3010)"]
     frame["/experience · /dashboard<br/>(iframe)"]
     server["API routes + webhook route"]
     db[("Postgres")]
@@ -110,7 +100,7 @@ flowchart LR
   sender -->|"signed webhooks"| server
 ```
 
-`planeward dev` reads `apps/web/planeward.json`, then starts the app's `dev.command` (`next dev --port 3005`) with `PLANEWARD_BASE_URL=http://127.0.0.1:4600` and local `PLANEWARD_APP_ID`, `PLANEWARD_APP_SECRET` and `PLANEWARD_WEBHOOK_SECRET`. Neither Next.js nor Vite overrides process env from `.env`, so these win and the app's code runs unchanged: the same `requireViewer`, `planewardForViewer` and `handlePlanewardWebhook` paths as in production. The emulator enforces the manifest's `scopes` (a missing one is a 403 with `missingScope`) and keeps its state in `apps/web/.planeward/`. Where it differs from production is listed in the [CLI's README](https://github.com/planeward/cli#where-it-diverges-from-production).
+`planeward dev` reads `apps/tanstack-cloudflare/planeward.json`, then starts the app's `dev.command` (`vite dev --port 3010` with `CLOUDFLARE_INCLUDE_PROCESS_ENV=true`, so process env reaches `workerd`) with `PLANEWARD_BASE_URL=http://127.0.0.1:4605` and local `PLANEWARD_APP_ID`, `PLANEWARD_APP_SECRET` and `PLANEWARD_WEBHOOK_SECRET`. Vite doesn't override process env from `.env`, so these win and the app's code runs unchanged: the same `requireViewer`, `planewardForViewer` and `handlePlanewardWebhook` paths as in production. The emulator enforces the manifest's `scopes` (a missing one is a 403 with `missingScope`) and keeps its state in `apps/tanstack-cloudflare/.planeward/`. Where it differs from production is listed in the [CLI's README](https://github.com/planeward/cli#where-it-diverges-from-production).
 
 ## One request, step by step
 
@@ -173,23 +163,22 @@ Your own tables (like the Board's `posts` and the badge example's `first_posts`)
 | `PLANEWARD_BASE_URL`       | No       | Defaults to `https://app.planeward.com`                                         |
 | `ALLOWED_DEV_ORIGINS`      | Dev only | Tunnel hostname(s) when loading the app UI through a tunnel. Unset otherwise    |
 
-The values come from a different place locally and on each host (a plain Node host reads them from its environment, like local):
+The values come from a different place locally and on Cloudflare:
 
-|             | Local                                                                         | Vercel (`apps/vercel`)                                       | Cloudflare (`apps/cloudflare`)                                                  |
-| ----------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| Values      | `apps/<name>/.env`                                                            | The project's environment variables                          | Worker secrets at runtime; build variables for the build                        |
-| Next.js     | Loads `.env` from the app folder before it evaluates `next.config.ts`         | Reads the project env at build and runtime                   | Builds with `SKIP_ENV_VALIDATION=1`; OpenNext copies secrets into `process.env` |
-| drizzle-kit | `drizzle.config.ts` loads `.env` when `DATABASE_URL` isn't already set        | Uses `DATABASE_URL` from the build env                       | Uses the `DATABASE_URL` build variable                                          |
-| Turborepo   | Hashes `.env*` into `build`; passes the variables through to `dev` and `db:*` | Not involved: `vercel.json` runs `pnpm db:migrate` and build | Not involved: Workers Builds runs `pnpm cf:build`, `db:migrate` and `cf:deploy` |
-| Postgres    | `pnpm db:up` starts the app's `compose.yml`                                   | Your provider (for example Neon from the Vercel Marketplace) | Your provider, through its pooled URL                                           |
+|             | Local                                                                         | Cloudflare                                                                   |
+| ----------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Values      | `apps/<name>/.env` (or `.dev.vars` for `preview`)                             | Worker secrets at runtime; build variables for the build                     |
+| drizzle-kit | `drizzle.config.ts` loads `.env` when `DATABASE_URL` isn't already set        | Uses the `DATABASE_URL` build variable                                       |
+| Turborepo   | Hashes `.env*` into `build`; passes the variables through to `dev` and `db:*` | Not involved: Workers Builds runs `pnpm build`, `db:migrate` and `cf:deploy` |
+| Postgres    | `pnpm db:up` starts the app's `compose.yml`                                   | Your provider, through its pooled URL (or Hyperdrive)                        |
 
 `pnpm dev:emulator` injects the four `PLANEWARD_*` variables, so locally it only needs `DATABASE_URL` from `.env`.
 
-`next build` validates the required variables (except when `SKIP_ENV_VALIDATION=1`, which CI uses), so a deploy fails fast when one is missing. `vite build` doesn't evaluate server code, so the TanStack apps report a missing variable on the first request instead; the setup page lists what's unset.
+`vite build` doesn't evaluate server code, so a missing variable shows up on the first request, not at build time; the setup page lists what's unset.
 
 ## Local Postgres
 
-Each app's `compose.yml` runs Postgres 18 under its own Compose project `name` (`planeward-app-web`, `-vercel`, `-cloudflare`, `-tanstack`, `-tanstack-vercel`, `-tanstack-cloudflare`), with its own volume and host port (5433–5438, leaving 5432 for a Planeward checkout).
+Each app's `compose.yml` runs Postgres 18 under its own Compose project `name` (`planeward-app-tanstack-cloudflare` for the template), with its own volume and host port (5438 for the template, leaving 5432 for a Planeward checkout).
 
 - `pnpm db:up` runs `docker compose up -d --wait` in every app and returns once each database is healthy. Use `pnpm --filter @repo/<name> db:up` for one app.
 - `pnpm db:migrate` applies each app's migrations to its own database.
