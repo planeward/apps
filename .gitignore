@@ -1,0 +1,39 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# next.js
+.next/
+out/
+next-env.d.ts
+
+# builds
+dist/
+build/
+*.tsbuildinfo
+
+# tanstack start (vite / nitro)
+.output/
+.nitro/
+.tanstack/
+
+# turbo
+.turbo/
+
+# env files (keep the example)
+.env*
+!.env.example
+
+# cloudflare (opennext / wrangler)
+.open-next/
+.wrangler/
+.dev.vars*
+
+# planeward dev (local emulator state)
+.planeward/
+
+# misc
+.DS_Store
+*.pem
+npm-debug.log*
+.vercel
