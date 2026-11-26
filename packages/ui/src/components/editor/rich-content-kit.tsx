@@ -32,13 +32,15 @@ import { HrElement } from "@repo/ui/components/editor/hr-node";
 import { ParagraphElement } from "@repo/ui/components/editor/paragraph-node";
 import { CodeBlockKit } from "@repo/ui/components/editor/plugins/code-block-kit";
 import { EmojiKit } from "@repo/ui/components/editor/plugins/emoji-kit";
+import { ImageKit } from "@repo/ui/components/editor/plugins/image-kit";
 import { LinkKit } from "@repo/ui/components/editor/plugins/link-kit";
 import { ListKit } from "@repo/ui/components/editor/plugins/list-kit";
 import { MentionKit } from "@repo/ui/components/editor/plugins/mention-kit";
 
 /**
  * Planeward's rich content kit (workbench )
- * without media, tables and link previews, plus member mentions.
+ * without video, files, tables and link previews, plus member mentions and
+ * uploaded images.
  */
 export const RichContentBaseKit = [
   ParagraphPlugin.withComponent(ParagraphElement),
@@ -99,4 +101,5 @@ export const RichContentBaseKit = [
   ...EmojiKit,
   ...CodeBlockKit,
   ...MentionKit,
+  ...ImageKit,
 ];

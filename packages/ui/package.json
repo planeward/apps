@@ -42,6 +42,7 @@
     "@platejs/indent": "^53.0.0",
     "@platejs/link": "^53.3.5",
     "@platejs/list": "^53.3.13",
+    "@platejs/media": "^53.1.4",
     "@platejs/mention": "^53.0.0",
     "@radix-ui/react-toolbar": "^1.1.19",
     "class-variance-authority": "catalog:",

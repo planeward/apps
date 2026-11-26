@@ -16,6 +16,7 @@ import { useEditorRef } from "platejs/react";
 
 import { CodeBlockToolbarButton } from "@repo/ui/components/editor/code-block-toolbar-button";
 import { EmojiToolbarButton } from "@repo/ui/components/editor/emoji-toolbar-button";
+import { ImageToolbarButton } from "@repo/ui/components/editor/image-upload";
 import { LinkToolbarButton } from "@repo/ui/components/editor/link-toolbar-button";
 import {
   BulletedListToolbarButton,
@@ -106,6 +107,7 @@ export function RichContentToolbar() {
 
         <ToolbarGroup className="flex">
           <LinkToolbarButton />
+          <ImageToolbarButton />
           <CodeBlockToolbarButton />
           <ToolbarButton
             tooltip="Divider"

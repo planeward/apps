@@ -4,6 +4,7 @@ import { normalizeStaticValue, type Value } from "platejs";
 import { Plate, usePlateEditor } from "platejs/react";
 
 import { Editor, EditorContainer } from "@repo/ui/components/editor/editor";
+import { ImageDropZone } from "@repo/ui/components/editor/image-upload";
 import { RichContentBaseKit } from "@repo/ui/components/editor/rich-content-kit";
 import { RichContentToolbar } from "@repo/ui/components/editor/rich-content-toolbar";
 import { cn } from "@repo/ui/lib/utils";
@@ -17,7 +18,7 @@ export function emptyRichContentValue(): Value {
 /**
  * Planeward's rich content editor (workbench
  * `apps/web/src/components/editors/rich-content-editor.tsx`). Wrap it in a
- * `MentionProvider` to enable `@` member mentions.
+ * `MentionProvider` for `@` member mentions and an `ImageProvider` for images.
  */
 export function RichContentEditor({
   value,
@@ -59,15 +60,17 @@ export function RichContentEditor({
         }}
       >
         {showToolbar && !readOnly && !disabled ? <RichContentToolbar /> : null}
-        <EditorContainer variant="default" className="min-h-0 flex-1">
-          <Editor
-            variant={readOnly ? "none" : "task"}
-            className={readOnly ? "text-sm leading-relaxed" : undefined}
-            placeholder={placeholder}
-            aria-label={ariaLabel}
-            disabled={disabled}
-          />
-        </EditorContainer>
+        <ImageDropZone className="flex min-h-0 flex-1 flex-col">
+          <EditorContainer variant="default" className="min-h-0 flex-1">
+            <Editor
+              variant={readOnly ? "none" : "task"}
+              className={readOnly ? "text-sm leading-relaxed" : undefined}
+              placeholder={placeholder}
+              aria-label={ariaLabel}
+              disabled={disabled}
+            />
+          </EditorContainer>
+        </ImageDropZone>
       </Plate>
     </div>
   );
