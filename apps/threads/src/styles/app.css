@@ -1,0 +1,4 @@
+@import "@repo/ui/globals.css";
+
+/* Streamdown renders comment markdown with its own utility classes. */
+@source "../../node_modules/streamdown/dist/*.js";

@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/planeward/schema/planeward.schema.json",
+  "name": "Threads",
+  "slug": "threads",
+  "experiencePath": "/experience",
+  "dashboardPath": "/dashboard",
+  "webhookPath": "/api/webhooks/planeward",
+  "scopes": [
+    "COMMUNITY_MEMBERS_READ",
+    "COMMUNITY_MESSAGES_READ",
+    "COMMUNITY_NOTIFICATIONS_WRITE"
+  ],
+  "dev": {
+    "command": "CLOUDFLARE_INCLUDE_PROCESS_ENV=true vite dev --port 3011 --strictPort",
+    "url": "http://localhost:3011",
+    "plans": [{ "id": "mod", "name": "Moderators" }],
+    "grants": {
+      "everyone": {
+        "threads.create": "on",
+        "comments.create": "on",
+        "reactions.add": "on"
+      },
+      "plans": { "mod": { "threads.moderate": "on" } },
+      "dashboard": { "moderation.manage": true }
+    }
+  }
+}
