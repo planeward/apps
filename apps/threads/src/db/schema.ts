@@ -173,6 +173,25 @@ export const channelSettings = pgTable(
   (table) => [primaryKey({ columns: [table.installationId, table.channelId] })]
 );
 
+/**
+ * Staff authors' avatars. A staff viewer's token `sub` is their workspace
+ * membership, which the community members API doesn't know, so their avatar
+ * comes from their own token and is kept here. It's their profile image, not
+ * a signed link; member avatars are signed and are never stored.
+ */
+export const staffAvatars = pgTable(
+  "staff_avatars",
+  {
+    installationId: text("installation_id").notNull(),
+    staffId: text("staff_id").notNull(),
+    avatarUrl: text("avatar_url"),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.installationId, table.staffId] })]
+);
+
 export type Installation = typeof installations.$inferSelect;
 export type NewInstallation = typeof installations.$inferInsert;
 export type WebhookDelivery = typeof webhookDeliveries.$inferSelect;

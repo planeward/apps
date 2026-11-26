@@ -4,7 +4,14 @@ import { z } from "zod";
 import { PlanewardApiError } from "@planeward/sdk/server";
 import type { Viewer } from "@repo/planeward/server";
 
-import { comments, getDb, reactions, threads, type StoredMention } from "@/db";
+import {
+  comments,
+  getDb,
+  reactions,
+  staffAvatars,
+  threads,
+  type StoredMention,
+} from "@/db";
 
 import { jsonError } from "./api";
 import { MAX_COMMENT_IMAGES } from "./images";
@@ -97,28 +104,86 @@ export function memberLookup(viewer: Viewer) {
 
 const MAX_AVATAR_LOOKUPS = 40;
 
+function isNotFound(reason: unknown): boolean {
+  return reason instanceof PlanewardApiError && reason.status === 404;
+}
+
+/** Keep a staff viewer's avatar from their token for the next readers. */
+async function rememberStaffAvatar(viewer: Viewer): Promise<void> {
+  const values = { avatarUrl: viewer.avatar, updatedAt: new Date() };
+  await getDb()
+    .insert(staffAvatars)
+    .values({
+      installationId: viewer.installationId,
+      staffId: viewer.sub,
+      ...values,
+    })
+    .onConflictDoUpdate({
+      target: [staffAvatars.installationId, staffAvatars.staffId],
+      set: values,
+    });
+}
+
 /**
- * Current avatar URLs for authors. Planeward's avatar URLs are signed and
- * expire, so they are fetched per request, never stored. Unknown members and
- * failed lookups map to null.
+ * Current avatar URLs for authors. Community members' avatars come from the
+ * members API on every read: Planeward signs them and they expire, so they
+ * are never stored. Staff authors aren't community members (their id is a
+ * workspace membership), so theirs come from `staff_avatars`, refreshed
+ * whenever a staff viewer's own lookup misses. The viewer always gets the
+ * avatar from their own token. Unknown authors map to null.
  */
 export async function resolveAvatars(
   viewer: Viewer,
-  memberIds: readonly string[]
+  authorIds: readonly string[]
 ): Promise<Map<string, string | null>> {
   const planeward = planewardForViewer(viewer);
-  const ids = [...new Set(memberIds)].slice(0, MAX_AVATAR_LOOKUPS);
+  const ids = [...new Set(authorIds)].slice(0, MAX_AVATAR_LOOKUPS);
   const results = await Promise.allSettled(
     ids.map((id) => planeward.community.members.get(id))
   );
+
   const avatars = new Map<string, string | null>();
+  const notMembers: string[] = [];
   results.forEach((result, index) => {
-    avatars.set(
-      ids[index]!,
-      result.status === "fulfilled" ? result.value.data.avatarUrl : null
-    );
+    const id = ids[index]!;
+    if (result.status === "fulfilled") {
+      avatars.set(id, result.value.data.avatarUrl);
+    } else {
+      avatars.set(id, null);
+      if (isNotFound(result.reason)) notMembers.push(id);
+    }
   });
+
+  if (notMembers.includes(viewer.sub)) await rememberStaffAvatar(viewer);
+  if (notMembers.length > 0) {
+    const stored = await getDb()
+      .select({ id: staffAvatars.staffId, url: staffAvatars.avatarUrl })
+      .from(staffAvatars)
+      .where(
+        and(
+          eq(staffAvatars.installationId, viewer.installationId),
+          inArray(staffAvatars.staffId, notMembers)
+        )
+      );
+    for (const row of stored) avatars.set(row.id, row.url);
+  }
+  if (avatars.has(viewer.sub) && viewer.avatar) {
+    avatars.set(viewer.sub, viewer.avatar);
+  }
   return avatars;
+}
+
+/**
+ * After a write: if the author is staff, keep their avatar so other readers
+ * see it. One members lookup; a member author needs nothing stored.
+ */
+export async function rememberAuthor(viewer: Viewer): Promise<void> {
+  try {
+    await planewardForViewer(viewer).community.members.get(viewer.sub);
+  } catch (error) {
+    if (isNotFound(error)) await rememberStaffAvatar(viewer);
+    else console.warn("[threads] author lookup failed", error);
+  }
 }
 
 /** A thread in the viewer's installation and channel, or null. */

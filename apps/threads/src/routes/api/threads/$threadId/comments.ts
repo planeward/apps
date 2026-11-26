@@ -14,6 +14,7 @@ import {
   hasPermission,
   memberLookup,
   parseBody,
+  rememberAuthor,
   requireChannel,
   uuidSchema,
 } from "@/lib/threads-server";
@@ -86,17 +87,20 @@ async function POST(request: Request, threadId: string) {
     commentId: comment.id,
   });
 
-  await sendNotifications(
-    planCommentNotifications({
-      thread,
-      threadAuthorId: thread.authorId,
-      earlierCommenterIds: await commenterIds(thread.id, comment.id),
-      commentId: comment.id,
-      actor: { id: viewer.sub, name: viewer.name },
-      mentionedIds: mentions.map((mention) => mention.id),
-    }),
-    (input) => planewardForViewer(viewer).community.notifications.send(input)
-  );
+  await Promise.all([
+    rememberAuthor(viewer),
+    sendNotifications(
+      planCommentNotifications({
+        thread,
+        threadAuthorId: thread.authorId,
+        earlierCommenterIds: await commenterIds(thread.id, comment.id),
+        commentId: comment.id,
+        actor: { id: viewer.sub, name: viewer.name },
+        mentionedIds: mentions.map((mention) => mention.id),
+      }),
+      (input) => planewardForViewer(viewer).community.notifications.send(input)
+    ),
+  ]);
 
   return Response.json({ data: { id: comment.id } }, { status: 201 });
 }

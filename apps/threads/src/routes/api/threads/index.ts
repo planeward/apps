@@ -14,6 +14,7 @@ import {
   memberLookup,
   parseBody,
   reactionSummaries,
+  rememberAuthor,
   requireChannel,
   resolveAvatars,
   threadTitleSchema,
@@ -164,15 +165,18 @@ async function POST(request: Request) {
     commentId: null,
   });
 
-  await sendNotifications(
-    planMentionNotifications({
-      thread: thread!,
-      postId: thread!.id,
-      actor: { id: viewer.sub, name: viewer.name },
-      mentionedIds: mentions.map((mention) => mention.id),
-    }),
-    (input) => planewardForViewer(viewer).community.notifications.send(input)
-  );
+  await Promise.all([
+    rememberAuthor(viewer),
+    sendNotifications(
+      planMentionNotifications({
+        thread: thread!,
+        postId: thread!.id,
+        actor: { id: viewer.sub, name: viewer.name },
+        mentionedIds: mentions.map((mention) => mention.id),
+      }),
+      (input) => planewardForViewer(viewer).community.notifications.send(input)
+    ),
+  ]);
 
   return Response.json({ data: { id: thread!.id } }, { status: 201 });
 }

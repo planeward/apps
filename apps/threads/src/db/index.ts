@@ -5,6 +5,7 @@ export {
   comments,
   installations,
   reactions,
+  staffAvatars,
   threads,
   uploads,
   webhookDeliveries,

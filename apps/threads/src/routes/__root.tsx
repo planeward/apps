@@ -22,7 +22,10 @@ export const Route = createRootRoute({
           "Forum threads for a Planeward community: rich-text threads, markdown comments, reactions and mentions.",
       },
     ],
-    links: [{ rel: "stylesheet", href: appCss }],
+    links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "icon", href: "/logo.svg", type: "image/svg+xml" },
+    ],
   }),
   shellComponent: RootDocument,
 });
