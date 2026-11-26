@@ -3,6 +3,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -156,6 +157,22 @@ export const uploads = pgTable(
   ]
 );
 
+/** A channel's forum heading, set by its moderators. One row per channel. */
+export const channelSettings = pgTable(
+  "channel_settings",
+  {
+    installationId: text("installation_id").notNull(),
+    channelId: text("channel_id").notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    updatedBy: text("updated_by").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.installationId, table.channelId] })]
+);
+
 export type Installation = typeof installations.$inferSelect;
 export type NewInstallation = typeof installations.$inferInsert;
 export type WebhookDelivery = typeof webhookDeliveries.$inferSelect;
@@ -163,3 +180,4 @@ export type Thread = typeof threads.$inferSelect;
 export type Comment = typeof comments.$inferSelect;
 export type Reaction = typeof reactions.$inferSelect;
 export type Upload = typeof uploads.$inferSelect;
+export type ChannelSettings = typeof channelSettings.$inferSelect;

@@ -102,8 +102,14 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-sans);
-  --font-heading: var(--font-heading);
+  /*
+    Inside a host that shares its look, PlanewardThemeSync sets the community's
+    colours, --radius and --font-sans as inline styles on <html>, overriding
+    :root. The host sends a bare family; the stack covers loading and missing
+    glyphs.
+  */
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono);
 
   --color-background: var(--background);

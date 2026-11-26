@@ -19,6 +19,8 @@ import { useThreadList, type ThreadSort } from "@/lib/queries";
 import { formatDateTime, formatRelativeTime } from "@/lib/time";
 import type { ThreadSummaryJson } from "@/lib/types";
 
+import { ChannelHeading } from "./channel-heading";
+
 function ThreadRow({
   thread,
   onOpen,
@@ -93,10 +95,12 @@ function ThreadRow({
 
 export function ThreadList({
   canCreate,
+  canModerate,
   onOpen,
   onNew,
 }: {
   canCreate: boolean;
+  canModerate: boolean;
   onOpen: (threadId: string) => void;
   onNew: () => void;
 }) {
@@ -106,13 +110,8 @@ export function ThreadList({
 
   return (
     <section className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Threads</h1>
-          <p className="text-muted-foreground text-sm">
-            Start a conversation or join one.
-          </p>
-        </div>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <ChannelHeading canEdit={canModerate} />
         {canCreate ? (
           <Button onClick={onNew}>
             <PlusIcon data-icon="inline-start" />

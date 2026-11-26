@@ -13,15 +13,26 @@
   "dev": {
     "command": "CLOUDFLARE_INCLUDE_PROCESS_ENV=true vite dev --port 3011 --strictPort",
     "url": "http://localhost:3011",
-    "plans": [{ "id": "mod", "name": "Moderators" }],
+    "plans": [
+      {
+        "id": "mod",
+        "name": "Moderators"
+      }
+    ],
     "grants": {
       "everyone": {
         "threads.create": "on",
         "comments.create": "on",
         "reactions.add": "on"
       },
-      "plans": { "mod": { "threads.moderate": "on" } },
-      "dashboard": { "moderation.manage": true }
+      "plans": {
+        "mod": {
+          "threads.moderate": "on"
+        }
+      },
+      "dashboard": {
+        "moderation.manage": true
+      }
     }
   }
 }

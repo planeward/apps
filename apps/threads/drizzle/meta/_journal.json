@@ -15,6 +15,13 @@
       "when": 1795674859211,
       "tag": "0001_uploads",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795678646315,
+      "tag": "0002_channel_settings",
+      "breakpoints": true
     }
   ]
 }

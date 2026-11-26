@@ -1,6 +1,7 @@
 export { getDb, type Database } from "./client";
 export * as schema from "./schema";
 export {
+  channelSettings,
   comments,
   installations,
   reactions,

@@ -71,3 +71,10 @@ export type DashboardStats = {
 };
 
 export type { StoredMention };
+
+/** A channel's forum heading; `custom` is false while it shows the defaults. */
+export type ChannelPageJson = {
+  title: string;
+  description: string;
+  custom: boolean;
+};

@@ -12,6 +12,7 @@ import { useViewerFetch } from "@repo/planeward/client";
 import { readError } from "./api";
 import { MAX_IMAGE_BYTES } from "./images";
 import type {
+  ChannelPageJson,
   MentionCandidateJson,
   ThreadDetailJson,
   ThreadListResponse,
@@ -48,6 +49,7 @@ export const queryKeys = {
   threads: ["threads"] as const,
   threadList: (sort: ThreadSort) => ["threads", "list", sort] as const,
   thread: (id: string) => ["threads", "detail", id] as const,
+  channelPage: ["channel-page"] as const,
   dashboard: ["dashboard"] as const,
   dashboardThreads: (channelId: string | null) =>
     ["dashboard", "threads", channelId] as const,
@@ -70,6 +72,28 @@ export function useThread(id: string) {
     queryKey: queryKeys.thread(id),
     queryFn: () =>
       api<{ data: ThreadDetailJson }>(`/api/threads/${id}`).then((r) => r.data),
+  });
+}
+
+export function useChannelPage() {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.channelPage,
+    queryFn: () =>
+      api<{ data: ChannelPageJson }>("/api/channel").then((r) => r.data),
+  });
+}
+
+export function useSaveChannelPage() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { title: string; description: string }) =>
+      api<{ data: ChannelPageJson }>("/api/channel", {
+        method: "PUT",
+        body: input,
+      }).then((r) => r.data),
+    onSuccess: (page) => queryClient.setQueryData(queryKeys.channelPage, page),
   });
 }
 

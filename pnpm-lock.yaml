@@ -7,8 +7,8 @@ settings:
 catalogs:
   default:
     '@planeward/sdk':
-      specifier: ^0.2.5
-      version: 0.2.5
+      specifier: ^0.2.6
+      version: 0.2.6
     '@tailwindcss/vite':
       specifier: ^4.3.5
       version: 4.3.5
@@ -46,8 +46,8 @@ catalogs:
       specifier: ^1.61.0
       version: 1.61.0
     planeward:
-      specifier: ^0.1.8
-      version: 0.1.8
+      specifier: ^0.1.9
+      version: 0.1.9
     prettier:
       specifier: ^3.9.10
       version: 3.9.10
@@ -106,7 +106,7 @@ importers:
     dependencies:
       '@planeward/sdk':
         specifier: 'catalog:'
-        version: 0.2.5
+        version: 0.2.6
       '@repo/planeward':
         specifier: workspace:*
         version: link:../../packages/planeward
@@ -182,7 +182,7 @@ importers:
         version: 10.13.0(jiti@2.7.0)(supports-color@10.2.2)
       planeward:
         specifier: 'catalog:'
-        version: 0.1.8
+        version: 0.1.9
       prettier:
         specifier: 'catalog:'
         version: 3.9.10
@@ -206,7 +206,7 @@ importers:
     dependencies:
       '@planeward/sdk':
         specifier: 'catalog:'
-        version: 0.2.5
+        version: 0.2.6
       '@repo/planeward':
         specifier: workspace:*
         version: link:../../packages/planeward
@@ -294,7 +294,7 @@ importers:
         version: 10.13.0(jiti@2.7.0)(supports-color@10.2.2)
       planeward:
         specifier: 'catalog:'
-        version: 0.1.8
+        version: 0.1.9
       prettier:
         specifier: 'catalog:'
         version: 3.9.10
@@ -349,7 +349,7 @@ importers:
     dependencies:
       '@planeward/sdk':
         specifier: 'catalog:'
-        version: 0.2.5
+        version: 0.2.6
       '@t3-oss/env-core':
         specifier: ^0.13.11
         version: 0.13.11(@typescript/typescript6@6.0.2)(zod@4.6.7)
@@ -1656,8 +1656,8 @@ packages:
   '@oxc-project/types@0.156.0':
     resolution: {integrity: sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw==}
 
-  '@planeward/sdk@0.2.5':
-    resolution: {integrity: sha512-senDM/RQy9v7uFrmDQPmZxBkn3j1uMhRLxxerzmjeEJSTe15iyKg02v0IUmFrr/Omm2NtMPFXPFIpZashNaxNA==}
+  '@planeward/sdk@0.2.6':
+    resolution: {integrity: sha512-sVIYVXPk4SKlJ4ip9lSj3pXb+PaexKwhRcxWkwv24uD3RcQnIgWuGEIX/P8bMNZv4oE/G9dgpgJcGvmIaMSEwQ==}
     engines: {node: '>=24'}
 
   '@platejs/basic-nodes@53.0.0':
@@ -4434,8 +4434,8 @@ packages:
     resolution: {integrity: sha512-nDywThFk1i4BQK4twPQ6TA4RT8bDY96yeuCVBWL3ePARCiEKDRSrNGbFIgUJpLp+XeIR65v8ra7WuJOFUBtkMA==}
     engines: {node: '>=8'}
 
-  planeward@0.1.8:
-    resolution: {integrity: sha512-HD0BLJDbo/aRvBMh7oq6jfpfH0Wbki1GVFCb30kpFzZEIVXj+glZJ97hl5MesMxPqOdnFa684iNmpGPn20k+Gg==}
+  planeward@0.1.9:
+    resolution: {integrity: sha512-P6DfRlqVVY+qN8NZHG9LMl58710/SrbcP6EDMhOHAYxlYSqKHk47o+e/JAKPLKzt1r+q9DLzSfI1K6f7sDmFIw==}
     engines: {node: '>=24'}
     hasBin: true
 
@@ -6338,7 +6338,7 @@ snapshots:
 
   '@oxc-project/types@0.156.0': {}
 
-  '@planeward/sdk@0.2.5':
+  '@planeward/sdk@0.2.6':
     dependencies:
       jose: 6.2.15
 
@@ -9399,10 +9399,10 @@ snapshots:
     dependencies:
       find-up: 3.0.0
 
-  planeward@0.1.8:
+  planeward@0.1.9:
     dependencies:
       '@hono/node-server': 2.1.6(hono@4.13.16)
-      '@planeward/sdk': 0.2.5
+      '@planeward/sdk': 0.2.6
       hono: 4.13.16
       jose: 6.2.15
       open: 11.0.4

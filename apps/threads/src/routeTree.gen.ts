@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DotwellKnownPlanewardPermissionsRouteImport } from './routes/[.]well-known/planeward-permissions'
+import { Route as ApiChannelRouteImport } from './routes/api/channel'
 import { Route as ApiReactionsRouteImport } from './routes/api/reactions'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as ExperienceIndexRouteImport } from './routes/experience/index'
@@ -43,6 +44,11 @@ const DotwellKnownPlanewardPermissionsRoute =
     path: '/.well-known/planeward-permissions',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiChannelRoute = ApiChannelRouteImport.update({
+  id: '/api/channel',
+  path: '/api/channel',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiReactionsRoute = ApiReactionsRouteImport.update({
   id: '/api/reactions',
   path: '/api/reactions',
@@ -122,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/.well-known/planeward-permissions': typeof DotwellKnownPlanewardPermissionsRoute
+  '/api/channel': typeof ApiChannelRoute
   '/api/reactions': typeof ApiReactionsRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/experience/new': typeof ExperienceNewRoute
@@ -141,6 +148,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/.well-known/planeward-permissions': typeof DotwellKnownPlanewardPermissionsRoute
+  '/api/channel': typeof ApiChannelRoute
   '/api/reactions': typeof ApiReactionsRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/experience/new': typeof ExperienceNewRoute
@@ -161,6 +169,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/.well-known/planeward-permissions': typeof DotwellKnownPlanewardPermissionsRoute
+  '/api/channel': typeof ApiChannelRoute
   '/api/reactions': typeof ApiReactionsRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/experience/new': typeof ExperienceNewRoute
@@ -182,6 +191,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/.well-known/planeward-permissions'
+    | '/api/channel'
     | '/api/reactions'
     | '/api/uploads'
     | '/experience/new'
@@ -201,6 +211,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/.well-known/planeward-permissions'
+    | '/api/channel'
     | '/api/reactions'
     | '/api/uploads'
     | '/experience/new'
@@ -220,6 +231,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/.well-known/planeward-permissions'
+    | '/api/channel'
     | '/api/reactions'
     | '/api/uploads'
     | '/experience/new'
@@ -240,6 +252,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRoute
   DotwellKnownPlanewardPermissionsRoute: typeof DotwellKnownPlanewardPermissionsRoute
+  ApiChannelRoute: typeof ApiChannelRoute
   ApiReactionsRoute: typeof ApiReactionsRoute
   ApiUploadsRoute: typeof ApiUploadsRoute
   ExperienceNewRoute: typeof ExperienceNewRoute
@@ -277,6 +290,13 @@ declare module '@tanstack/react-router' {
       path: '/.well-known/planeward-permissions'
       fullPath: '/.well-known/planeward-permissions'
       preLoaderRoute: typeof DotwellKnownPlanewardPermissionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/channel': {
+      id: '/api/channel'
+      path: '/api/channel'
+      fullPath: '/api/channel'
+      preLoaderRoute: typeof ApiChannelRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/reactions': {
@@ -384,6 +404,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRoute,
   DotwellKnownPlanewardPermissionsRoute: DotwellKnownPlanewardPermissionsRoute,
+  ApiChannelRoute: ApiChannelRoute,
   ApiReactionsRoute: ApiReactionsRoute,
   ApiUploadsRoute: ApiUploadsRoute,
   ExperienceNewRoute: ExperienceNewRoute,

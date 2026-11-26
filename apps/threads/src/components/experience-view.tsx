@@ -40,6 +40,7 @@ export function ExperienceView({
       ) : (
         <ThreadList
           canCreate={can(claims, "threads.create")}
+          canModerate={can(claims, "threads.moderate")}
           onOpen={onOpen}
           onNew={onNew}
         />

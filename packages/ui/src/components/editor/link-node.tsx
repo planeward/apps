@@ -9,7 +9,7 @@ export function LinkElement(props: PlateElementProps<TLinkElement>) {
     <PlateElement
       {...props}
       as="a"
-      className="font-medium text-blue-500 underline decoration-blue-500 underline-offset-4 hover:text-blue-600"
+      className="text-primary decoration-primary/40 hover:decoration-primary font-medium underline underline-offset-4"
       attributes={{
         ...props.attributes,
         ...getLinkAttributes(props.editor, props.element),
