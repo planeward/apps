@@ -9,12 +9,10 @@
   // Non-production branches deploy with `pnpm cf:upload` and get a preview URL.
   "preview_urls": true,
   // Postgres through Hyperdrive (pooled connections next to the database).
-  // Create the config with caching disabled, since a forum reads right after
-  // it writes:
-  //   pnpm exec wrangler hyperdrive create threads-db --caching-disabled \
-  //     --connection-string="postgres://…"
-  // then put its id here. Locally, `localConnectionString` (compose.yml's
-  // Postgres) is used instead and the id isn't contacted.
+  // Create it in the Cloudflare dashboard (Storage & Databases › Hyperdrive ›
+  // Create configuration) with caching turned off, since a forum reads right
+  // after it writes, then put its id here. Locally, `localConnectionString`
+  // (compose.yml's Postgres) is used instead and the id isn't contacted.
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
