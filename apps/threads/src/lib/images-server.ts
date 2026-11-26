@@ -62,7 +62,13 @@ export async function attachUploads(
 
 async function deleteRows(rows: Pick<Upload, "id" | "objectKey">[]) {
   if (rows.length === 0) return;
-  await deleteObjects(rows.map((row) => row.objectKey));
+  try {
+    await deleteObjects(rows.map((row) => row.objectKey));
+  } catch (error) {
+    // A member's delete shouldn't fail on a storage hiccup; the objects are
+    // orphaned instead.
+    console.error("[threads] image cleanup failed", error);
+  }
   await getDb()
     .delete(uploads)
     .where(

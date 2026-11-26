@@ -8,6 +8,20 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   // Non-production branches deploy with `pnpm cf:upload` and get a preview URL.
   "preview_urls": true,
+  // Postgres through Hyperdrive (pooled connections next to the database).
+  // Create the config with caching disabled, since a forum reads right after
+  // it writes:
+  //   pnpm exec wrangler hyperdrive create threads-db --caching-disabled \
+  //     --connection-string="postgres://…"
+  // then put its id here. Locally, `localConnectionString` (compose.yml's
+  // Postgres) is used instead and the id isn't contacted.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "REPLACE_WITH_HYPERDRIVE_ID",
+      "localConnectionString": "postgres://planeward_app:planeward_app@localhost:5439/planeward_app",
+    },
+  ],
   "observability": {
     "enabled": true,
   },

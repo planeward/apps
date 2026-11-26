@@ -14,5 +14,7 @@ export async function readError(response: Response): Promise<string> {
   } catch {
     // Not JSON.
   }
-  return `${response.status} ${response.statusText}`.trim();
+  return response.status >= 500
+    ? `Something went wrong on our side (${response.status}). Try again.`
+    : `Request failed (${response.status}${response.statusText ? ` ${response.statusText}` : ""}).`;
 }

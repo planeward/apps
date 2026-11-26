@@ -11,7 +11,10 @@ import {
 import { requireViewer } from "@/lib/planeward";
 import type { DashboardStats } from "@/lib/types";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+// Computed by Postgres: a JS Date inside a raw `sql` fragment isn't
+// serialized by postgres.js (only typed column comparisons map it).
+const WEEK_AGO = sql`now() - interval '7 days'`;
+const MONTH_AGO = sql`now() - interval '30 days'`;
 
 /** Staff only: stats, this installation's record and its recent webhook deliveries. */
 async function GET(request: Request) {
@@ -19,8 +22,6 @@ async function GET(request: Request) {
   if (!auth.ok) return auth.response;
   const { installationId } = auth.viewer;
   const db = getDb();
-  const weekAgo = new Date(Date.now() - 7 * DAY_MS);
-  const monthAgo = new Date(Date.now() - 30 * DAY_MS);
 
   const [[installation], deliveries, [threadStats], [commentStats], active] =
     await Promise.all([
@@ -38,7 +39,7 @@ async function GET(request: Request) {
       db
         .select({
           total: sql<number>`count(*)::int`,
-          thisWeek: sql<number>`(count(*) filter (where ${threads.createdAt} >= ${weekAgo}))::int`,
+          thisWeek: sql<number>`(count(*) filter (where ${threads.createdAt} >= ${WEEK_AGO}))::int`,
         })
         .from(threads)
         .where(eq(threads.installationId, installationId)),
@@ -54,7 +55,7 @@ async function GET(request: Request) {
           .where(
             and(
               eq(threads.installationId, installationId),
-              gte(threads.createdAt, monthAgo)
+              gte(threads.createdAt, MONTH_AGO)
             )
           )
           .union(
@@ -64,7 +65,7 @@ async function GET(request: Request) {
               .where(
                 and(
                   eq(comments.installationId, installationId),
-                  gte(comments.createdAt, monthAgo)
+                  gte(comments.createdAt, MONTH_AGO)
                 )
               )
           )

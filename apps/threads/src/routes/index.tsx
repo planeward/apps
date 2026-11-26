@@ -136,8 +136,8 @@ function SetupPage() {
           <CardTitle>Environment</CardTitle>
           <CardDescription>
             {emulator
-              ? "The emulator sets the PLANEWARD_* variables, overriding .env; DATABASE_URL comes from .env."
-              : "Read from this app’s .env locally, or your host’s environment variables when deployed. The emulator needs only DATABASE_URL."}{" "}
+              ? "The emulator sets the PLANEWARD_* variables, overriding .env; S3_* come from .env. Postgres is the HYPERDRIVE binding in wrangler.jsonc."
+              : "Read from this app’s .env locally, or the Worker’s secrets when deployed. Postgres is the HYPERDRIVE binding in wrangler.jsonc, not a variable."}{" "}
             Values are never shown.
             {missing > 0
               ? ` ${missing} missing: copy .env.example to .env and fill it in.`

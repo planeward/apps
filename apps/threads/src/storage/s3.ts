@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { AwsClient } from "aws4fetch";
 
 import { storageEnv } from "./env";
@@ -64,23 +66,44 @@ export async function putObject(
   }
 }
 
-/** Delete objects; a missing object counts as deleted. Failures are logged. */
+const DELETE_BATCH = 1000;
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+/**
+ * Delete objects with S3 DeleteObjects, up to 1000 keys per request, so a
+ * large cleanup stays well inside a Worker's subrequest limit. A missing
+ * object counts as deleted. Throws when any key fails, so a caller can retry.
+ */
 export async function deleteObjects(keys: readonly string[]): Promise<void> {
   const s3 = storage();
   if (!s3 || keys.length === 0) return;
-  const results = await Promise.allSettled(
-    keys.map(async (key) => {
-      const response = await s3.client.fetch(objectUrl(s3.bucketUrl, key), {
-        method: "DELETE",
-      });
-      if (!response.ok && response.status !== 404) {
-        throw new Error(`S3 DELETE ${key} failed: ${response.status}`);
-      }
-    })
-  );
-  for (const result of results) {
-    if (result.status === "rejected") {
-      console.error("[threads] image cleanup failed", result.reason);
+  for (let i = 0; i < keys.length; i += DELETE_BATCH) {
+    const batch = keys.slice(i, i + DELETE_BATCH);
+    const body = `<?xml version="1.0" encoding="UTF-8"?><Delete><Quiet>true</Quiet>${batch
+      .map((key) => `<Object><Key>${escapeXml(key)}</Key></Object>`)
+      .join("")}</Delete>`;
+    const response = await s3.client.fetch(`${s3.bucketUrl}?delete`, {
+      method: "POST",
+      body,
+      headers: {
+        "Content-Type": "application/xml",
+        // DeleteObjects requires a body checksum.
+        "Content-MD5": createHash("md5").update(body).digest("base64"),
+      },
+    });
+    const text = await response.text();
+    if (!response.ok || text.includes("<Error>")) {
+      throw new Error(
+        `S3 DeleteObjects failed: ${response.status} ${text.slice(0, 300)}`
+      );
     }
   }
 }
