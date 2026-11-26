@@ -5,10 +5,7 @@
   // TanStack Start's Worker entry; @cloudflare/vite-plugin adds the static assets.
   "main": "@tanstack/react-start/server-entry",
   "compatibility_date": "2026-11-15",
-  "compatibility_flags": [
-    "nodejs_compat",
-    "global_fetch_strictly_public"
-  ],
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   // Non-production branches deploy with `pnpm cf:upload` and get a preview URL.
   "preview_urls": true,
   // Postgres through Hyperdrive (pooled connections next to the database).
@@ -28,6 +25,8 @@
   // (Workers & Pages › planeward-app-threads › Settings › Variables and Secrets).
   "vars": {
     "PLANEWARD_APP_ID": "cmwxbj8e7000n07p5rhkiumua",
+    "PLANEWARD_BASE_URL": "https://app.planeward.com",
+    "S3_ACCESS_KEY_ID": "2f4c2c87df06c75a028f33080b454b9b",
     "S3_BUCKET": "threads-uploads",
     "S3_ENDPOINT": "https://3ab1c07abb5290bbf3eeec55c29d6a42.r2.cloudflarestorage.com",
     "S3_REGION": "auto",
