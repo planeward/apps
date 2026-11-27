@@ -1,0 +1,40 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Unique per app: copying this app means giving the copy its own Worker name.
+  "name": "planeward-app-content",
+  // TanStack Start's Worker entry; @cloudflare/vite-plugin adds the static assets.
+  "main": "@tanstack/react-start/server-entry",
+  "compatibility_date": "2026-11-15",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Non-production branches deploy with `pnpm cf:upload` and get a preview URL.
+  "preview_urls": true,
+  // Postgres through Hyperdrive (pooled connections next to the database).
+  // Create it in the Cloudflare dashboard (Storage & Databases › Hyperdrive ›
+  // Create configuration) with caching turned off, since an editor reads
+  // right after saving, then replace this placeholder with its id.
+  // Locally, `localConnectionString` (compose.yml's Postgres) is used instead
+  // and the id isn't contacted.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "00000000000000000000000000000000",
+      "localConnectionString": "postgres://planeward_app:planeward_app@localhost:5444/planeward_app",
+    },
+  ],
+  // Production values that aren't secret; fill in the empty ones from the
+  // production Planeward app and the R2 API token (for-communities.md).
+  // Locally, `.env` (and the emulator's PLANEWARD_* values) override these.
+  // Secrets stay in the dashboard (Workers & Pages › planeward-app-content ›
+  // Settings › Variables and Secrets).
+  "vars": {
+    "PLANEWARD_APP_ID": "",
+    "PLANEWARD_BASE_URL": "https://app.planeward.com",
+    "S3_ACCESS_KEY_ID": "",
+    "S3_BUCKET": "content-uploads",
+    "S3_ENDPOINT": "",
+    "S3_REGION": "auto",
+  },
+  "observability": {
+    "enabled": true,
+  },
+}

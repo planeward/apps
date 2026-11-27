@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/planeward/schema/planeward.schema.json",
+  "name": "Content",
+  "slug": "content",
+  "experiencePath": "/experience",
+  "dashboardPath": "/dashboard",
+  "webhookPath": "/api/webhooks/planeward",
+  "scopes": [],
+  "dev": {
+    "command": "CLOUDFLARE_INCLUDE_PROCESS_ENV=true vite dev --port 3016 --strictPort",
+    "url": "http://localhost:3016",
+    "plans": [{ "id": "editors", "name": "Editors" }],
+    "grants": {
+      "plans": { "editors": { "content.edit": "on" } },
+      "dashboard": { "content.manage": true }
+    }
+  }
+}
