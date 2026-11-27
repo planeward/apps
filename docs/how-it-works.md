@@ -35,6 +35,13 @@ Each folder in `apps/` is a separate Planeward app. Nothing app-specific lives a
 | App                        | Port | Postgres | Emulator |
 | -------------------------- | ---- | -------- | -------- |
 | `apps/tanstack-cloudflare` | 3010 | 5438     | 4605     |
+| `apps/threads`             | 3011 | 5439     | 4606     |
+| `apps/leveling`            | 3012 | 5440     | 4607     |
+| `apps/projects`            | 3013 | 5441     | 4608     |
+| `apps/website-embed`       | 3014 | 5442     | 4609     |
+| `apps/polls`               | 3015 | 5443     | 4610     |
+| `apps/content`             | 3016 | 5444     | 4611     |
+| `apps/youtube`             | 3017 | 5445     | 4612     |
 
 A Worker can't reuse a connection across requests, so the app calls `getDb()` per request instead of importing a shared client.
 

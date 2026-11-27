@@ -26,6 +26,8 @@ Use a separate Planeward app for production, not your dev app with localhost URL
 
 Use any Postgres the Worker can reach over the internet, and use its **pooled** connection string (for example Neon's pooled URL or Supabase's pooler). The Worker opens a connection per request, and a pooler keeps that cheap.
 
+The other apps (`apps/threads`, `apps/leveling`, `apps/projects` and the rest) reach Postgres through a `HYPERDRIVE` binding instead. Their setup is in [Self-hosted Postgres through Hyperdrive](#self-hosted-postgres-through-hyperdrive).
+
 ## 3. Connect the repo with Workers Builds
 
 1. In the Cloudflare dashboard, select **Workers & Pages › Create › Import a repository** and pick the repository.
@@ -86,7 +88,50 @@ pnpm --filter @repo/tanstack-cloudflare preview
 - **Keep the app frameable.** Workers don't add `X-Frame-Options`. Don't add it, or a restrictive `frame-ancestors`, yourself. Don't put Cloudflare Access in front of a URL Planeward loads in its iframe or sends webhooks to.
 - **Don't redirect the webhook URL.** Planeward treats a 3xx response as a failed delivery and doesn't retry it. Register the exact final URL (scheme, host, no trailing slash).
 - **Preview URLs are public.** `preview_urls` in `wrangler.jsonc` gives each uploaded version its own `workers.dev` URL. Register only the production domain in Planeward; to try a change inside Planeward first, run it locally with your dev app ([Going live](going-live.md#test-in-your-own-workspace)).
-- **Hyperdrive (optional).** To cut connection latency, create a [Hyperdrive](https://developers.cloudflare.com/hyperdrive/) config for your database, add its binding to `wrangler.jsonc`, and build the client in `getDb()` from the binding's `connectionString` (`import { env } from "cloudflare:workers"`) instead of `DATABASE_URL`.
 - **One Worker per app.** A copy needs its own `name` in `wrangler.jsonc` and its own Workers Builds project ([Adding an app](adding-an-app.md)).
+
+## Self-hosted Postgres through Hyperdrive
+
+Every app except the template builds its client in `getDb()` from the `HYPERDRIVE` binding in `wrangler.jsonc` (`import { env } from "cloudflare:workers"`). Locally, the binding's `localConnectionString` points at the app's `compose.yml` Postgres. `DATABASE_URL` in `.env` is only for drizzle-kit.
+
+In production, each app's database is its own Postgres container on Dokploy. Hyperdrive reaches it through a Cloudflare Tunnel at `<app>-db.planeward.com`, for example `leveling-db.planeward.com`. That's one level under the zone, so Cloudflare's free Universal SSL certificate covers it, which a two-level name like `leveling.db.planeward.com` isn't.
+
+```mermaid
+flowchart LR
+  worker["Worker<br/>planeward-app-&lt;app&gt;"] --> hd["Hyperdrive<br/>(pooled, caching off)"]
+  hd --> tunnel["Cloudflare Tunnel<br/>&lt;app&gt;-db.planeward.com"]
+  tunnel --> cfd["cloudflared<br/>(Dokploy)"]
+  cfd --> pg[("&lt;app&gt;-db<br/>postgres:18_tls")]
+```
+
+1. **Database (Dokploy).** Run `ghcr.io/zhyporium/postgres:18_tls` with no published port:
+   - `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` are the app's own, for example all `leveling`, with a long random password.
+   - `POSTGRES_SSL_CN` is `<app>-db.planeward.com`.
+
+   The image turns TLS on with a self-signed certificate it keeps in the volume, because Hyperdrive refuses plain-text connections.
+
+2. **Tunnel.** Run one `cloudflared` container on the same Docker network as the databases, using the token from **Zero Trust › Networks › Tunnels › Create a tunnel**. For each app, add a **Published application route**:
+   - hostname `<app>-db.planeward.com`
+   - service type **TCP**
+   - URL `<container name>:5432`
+3. **Hyperdrive.** Go to **Storage & Databases › Hyperdrive › Create configuration › Private database**:
+   - Pick the tunnel and the app's hostname, and let Hyperdrive create the Access application and service token automatically.
+   - Enter the database name, user and password.
+   - Turn **caching off**, because the apps read right after they write.
+   - Put the configuration's id in the app's `hyperdrive` binding, replacing the placeholder.
+
+   If Hyperdrive rejects the self-signed certificate, there are two fixes:
+   - Upload the database's `/var/lib/postgresql/tls/server.crt` as a CA certificate and choose **Verify CA**.
+   - Connect through **Workers VPC** instead, and select `server.crt` as the VPC Service's custom CA.
+
+4. **Migrations.** Workers Builds can't reach a private database, so make the deploy command `pnpm cf:deploy` and drop the `DATABASE_URL` build variable. Run migrations from your machine through the tunnel. An Access policy on the hostname has to allow you.
+
+   ```bash
+   cloudflared access tcp --hostname leveling-db.planeward.com --url localhost:15440
+   DATABASE_URL="postgres://leveling:<password>@localhost:15440/leveling?sslmode=require" \
+     pnpm --filter @repo/leveling db:migrate
+   ```
+
+   Run it before you deploy a schema change.
 
 See Cloudflare's [TanStack Start on Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/tanstack-start/), [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) and [secrets](https://developers.cloudflare.com/workers/configuration/secrets/) docs for details.
