@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/planeward/schema/planeward.schema.json",
+  "name": "Website Embed",
+  "slug": "website-embed",
+  "experiencePath": "/experience",
+  "dashboardPath": "/dashboard",
+  "webhookPath": "/api/webhooks/planeward",
+  "scopes": ["COMMUNITY_MEMBERS_READ"],
+  "dev": {
+    "command": "CLOUDFLARE_INCLUDE_PROCESS_ENV=true vite dev --port 3014 --strictPort",
+    "url": "http://localhost:3014",
+    "plans": [{ "id": "buyers", "name": "Buyers" }],
+    "grants": {
+      "everyone": { "codes.claim": "on", "embed.configure": "on" },
+      "plans": { "buyers": { "codes.claim": "on" } },
+      "dashboard": { "embeds.manage": true, "codes.manage": true }
+    }
+  }
+}
