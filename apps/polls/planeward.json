@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/planeward/schema/planeward.schema.json",
+  "name": "Polls",
+  "slug": "polls",
+  "experiencePath": "/experience",
+  "dashboardPath": "/dashboard",
+  "webhookPath": "/api/webhooks/planeward",
+  "scopes": ["COMMUNITY_MESSAGES_WRITE"],
+  "dev": {
+    "command": "CLOUDFLARE_INCLUDE_PROCESS_ENV=true vite dev --port 3015 --strictPort",
+    "url": "http://localhost:3015",
+    "plans": [
+      { "id": "creators", "name": "Creators" },
+      { "id": "mod", "name": "Moderators" }
+    ],
+    "grants": {
+      "everyone": { "polls.vote": "on" },
+      "plans": {
+        "creators": { "polls.create": "on" },
+        "mod": { "polls.manage": "on", "polls.create": "on" }
+      },
+      "dashboard": { "dashboard.manage": true, "announce.send": true }
+    }
+  }
+}
