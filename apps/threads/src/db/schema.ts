@@ -10,7 +10,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import type { RichContent } from "@/lib/rich-content";
+import type { RichContent } from "@repo/rich-text/content";
 
 /** One row per Planeward installation, keyed by installationId. */
 export const installations = pgTable("installations", {

@@ -5,11 +5,25 @@ import { Plate, usePlateEditor } from "platejs/react";
 
 import { Editor, EditorContainer } from "@repo/ui/components/editor/editor";
 import { ImageDropZone } from "@repo/ui/components/editor/image-upload";
-import { RichContentBaseKit } from "@repo/ui/components/editor/rich-content-kit";
+import {
+  RichContentBaseKit,
+  RichContentDocumentKit,
+} from "@repo/ui/components/editor/rich-content-kit";
 import { RichContentToolbar } from "@repo/ui/components/editor/rich-content-toolbar";
 import { cn } from "@repo/ui/lib/utils";
 
 export type { Value } from "platejs";
+
+/**
+ * `default`: mentions and images. `document`: the same without mentions, for
+ * pages that aren't conversations.
+ */
+export type RichContentKit = "default" | "document";
+
+const KITS = {
+  default: RichContentBaseKit,
+  document: RichContentDocumentKit,
+} as const;
 
 export function emptyRichContentValue(): Value {
   return normalizeStaticValue([{ type: "p", children: [{ text: "" }] }]);
@@ -27,8 +41,10 @@ export function RichContentEditor({
   disabled = false,
   placeholder = "Add content…",
   className,
+  contentClassName,
   showToolbar = true,
   ariaLabel = "Content",
+  kit = "default",
 }: {
   value: Value;
   onChange: (value: Value) => void;
@@ -36,11 +52,15 @@ export function RichContentEditor({
   disabled?: boolean;
   placeholder?: string;
   className?: string;
+  /** Classes for the editable content itself. */
+  contentClassName?: string;
   showToolbar?: boolean;
   ariaLabel?: string;
+  /** Read once, when the editor is created. */
+  kit?: RichContentKit;
 }) {
   const editor = usePlateEditor({
-    plugins: RichContentBaseKit,
+    plugins: KITS[kit],
     value: value.length > 0 ? value : emptyRichContentValue(),
   });
 
@@ -64,7 +84,10 @@ export function RichContentEditor({
           <EditorContainer variant="default" className="min-h-0 flex-1">
             <Editor
               variant={readOnly ? "none" : "task"}
-              className={readOnly ? "text-sm leading-relaxed" : undefined}
+              className={cn(
+                readOnly && "text-sm leading-relaxed",
+                contentClassName
+              )}
               placeholder={placeholder}
               aria-label={ariaLabel}
               disabled={disabled}
@@ -80,9 +103,14 @@ export function RichContentEditor({
 export function RichContentReadOnly({
   value,
   className,
+  contentClassName,
+  kit,
 }: {
   value: Value;
   className?: string;
+  /** Classes for the rendered content itself. */
+  contentClassName?: string;
+  kit?: RichContentKit;
 }) {
   return (
     <RichContentEditor
@@ -91,6 +119,8 @@ export function RichContentReadOnly({
       readOnly
       showToolbar={false}
       className={className}
+      contentClassName={contentClassName}
+      kit={kit}
     />
   );
 }

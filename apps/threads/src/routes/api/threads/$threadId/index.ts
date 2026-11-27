@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { applyMentionNames, parseRichContent } from "@repo/rich-text/content";
+
 import { comments, getDb, threads } from "@/db";
 import { jsonError } from "@/lib/api";
 import { MAX_THREAD_IMAGES } from "@/lib/images";
@@ -15,7 +17,6 @@ import {
 import { addedMentions, resolveMentions } from "@/lib/mentions";
 import { planMentionNotifications, sendNotifications } from "@/lib/notify";
 import { planewardForViewer, requireViewer } from "@/lib/planeward";
-import { applyMentionNames, parseRichContent } from "@/lib/rich-content";
 import {
   findThread,
   hasPermission,

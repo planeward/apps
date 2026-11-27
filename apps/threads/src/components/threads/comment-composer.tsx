@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ArrowUpIcon, ImagePlusIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 
+import { IMAGE_ACCEPT } from "@repo/rich-text/images";
 import { Button } from "@repo/ui/components/button";
 import {
   InputGroup,
@@ -19,7 +20,7 @@ import {
   decodeCommentMentions,
   encodeCommentMentions,
 } from "@/lib/comment-mentions";
-import { IMAGE_ACCEPT, MAX_COMMENT_IMAGES } from "@/lib/images";
+import { MAX_COMMENT_IMAGES } from "@/lib/images";
 import { useMemberSearch, useUploadImage } from "@/lib/queries";
 import type {
   ImageJson,

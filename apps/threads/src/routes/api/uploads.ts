@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { MAX_IMAGE_BYTES, sniffImageType } from "@repo/rich-text/images";
+
 import { getDb, uploads } from "@/db";
 import { jsonError } from "@/lib/api";
-import { MAX_IMAGE_BYTES, sniffImageType } from "@/lib/images";
 import { requireViewer } from "@/lib/planeward";
 import { hasPermission, requireChannel } from "@/lib/threads-server";
 import { isStorageConfigured, presignGet, putObject } from "@/storage/s3";

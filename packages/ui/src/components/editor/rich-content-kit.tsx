@@ -37,12 +37,7 @@ import { LinkKit } from "@repo/ui/components/editor/plugins/link-kit";
 import { ListKit } from "@repo/ui/components/editor/plugins/list-kit";
 import { MentionKit } from "@repo/ui/components/editor/plugins/mention-kit";
 
-/**
- * Planeward's rich content kit (workbench )
- * without video, files, tables and link previews, plus member mentions and
- * uploaded images.
- */
-export const RichContentBaseKit = [
+const RichContentCoreKit = [
   ParagraphPlugin.withComponent(ParagraphElement),
   H1Plugin.configure({
     inputRules: [HeadingRules.markdown()],
@@ -100,6 +95,18 @@ export const RichContentBaseKit = [
   ...LinkKit,
   ...EmojiKit,
   ...CodeBlockKit,
+];
+
+/**
+ * Planeward's rich content kit (workbench )
+ * without video, files, tables and link previews, plus member mentions and
+ * uploaded images.
+ */
+export const RichContentBaseKit = [
+  ...RichContentCoreKit,
   ...MentionKit,
   ...ImageKit,
 ];
+
+/** `RichContentBaseKit` without member mentions, for documents. */
+export const RichContentDocumentKit = [...RichContentCoreKit, ...ImageKit];

@@ -1,15 +1,19 @@
 import { z } from "zod";
 
 /*
-  Thread bodies are Plate values from `@repo/ui/components/editor/rich-content-editor`.
+  Rich content is a Plate value from `@repo/ui/components/editor/rich-content-editor`.
   The server accepts only the nodes that editor's kit produces, drops unknown
   attributes, and allows only http(s) and mailto links. Plate never renders raw
   HTML, so a value that passes is safe to render read-only.
 */
 
-/** Serialized size limit for one thread's content. */
+/**
+ * Default limit on one value's serialized size, measured as the length of
+ * its JSON (as Threads has always measured it).
+ */
 export const MAX_CONTENT_BYTES = 64 * 1024;
-const MAX_BLOCKS = 500;
+/** Default limit on top-level blocks. */
+export const MAX_BLOCKS = 500;
 const MAX_TEXT = 10_000;
 
 const SAFE_LINK = /^(https?:\/\/|mailto:)/i;
@@ -80,7 +84,7 @@ const codeBlock = z.object({
 
 /**
  * An uploaded image. Only the upload id is stored: the client's `url` is
- * dropped, and the API adds fresh presigned links when it serves the thread.
+ * dropped, and the API adds fresh presigned links when it serves the content.
  */
 const image = z.object({
   type: z.literal("img"),
@@ -90,7 +94,14 @@ const image = z.object({
 
 const block = z.discriminatedUnion("type", [textBlock, hr, codeBlock, image]);
 
-export const richContentSchema = z.array(block).min(1).max(MAX_BLOCKS);
+/** A schema for a value of 1 to `maxBlocks` top-level blocks. */
+export function createRichContentSchema({
+  maxBlocks = MAX_BLOCKS,
+}: { maxBlocks?: number } = {}) {
+  return z.array(block).min(1).max(maxBlocks);
+}
+
+export const richContentSchema = createRichContentSchema();
 
 export type RichContent = z.infer<typeof richContentSchema>;
 type Block = RichContent[number];
@@ -113,12 +124,44 @@ export type ParsedRichContent =
     }
   | { ok: false; error: string };
 
-/** Validate an untrusted Plate value and extract its text and mentions. */
-export function parseRichContent(input: unknown): ParsedRichContent {
-  if (JSON.stringify(input ?? null).length > MAX_CONTENT_BYTES) {
-    return { ok: false, error: "The post is too long." };
+export type ParseRichContentOptions = {
+  /** Serialized JSON length limit. Defaults to `MAX_CONTENT_BYTES`. */
+  maxBytes?: number;
+  /** Top-level block limit. Defaults to `MAX_BLOCKS`. */
+  maxBlocks?: number;
+  /** The word used in error messages. Defaults to "post". */
+  subject?: "post" | "page";
+  /** Accept a value with no text and no images (e.g. a draft). */
+  allowEmpty?: boolean;
+};
+
+const schemas = new Map<number, ReturnType<typeof createRichContentSchema>>([
+  [MAX_BLOCKS, richContentSchema],
+]);
+
+function schemaFor(maxBlocks: number) {
+  let schema = schemas.get(maxBlocks);
+  if (!schema) {
+    schema = createRichContentSchema({ maxBlocks });
+    schemas.set(maxBlocks, schema);
   }
-  const parsed = richContentSchema.safeParse(input);
+  return schema;
+}
+
+/** Validate an untrusted Plate value and extract its text and mentions. */
+export function parseRichContent(
+  input: unknown,
+  {
+    maxBytes = MAX_CONTENT_BYTES,
+    maxBlocks = MAX_BLOCKS,
+    subject = "post",
+    allowEmpty = false,
+  }: ParseRichContentOptions = {}
+): ParsedRichContent {
+  if (JSON.stringify(input ?? null).length > maxBytes) {
+    return { ok: false, error: `The ${subject} is too long.` };
+  }
+  const parsed = schemaFor(maxBlocks).safeParse(input);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     return {
@@ -126,13 +169,13 @@ export function parseRichContent(input: unknown): ParsedRichContent {
       error:
         issue?.message && issue.message.startsWith("Links")
           ? issue.message
-          : "The post contains content that isn't supported.",
+          : `The ${subject} contains content that isn't supported.`,
     };
   }
   const content = parsed.data;
   const text = richContentText(content);
   const imageIds = richContentImageIds(content);
-  if (!text.trim() && imageIds.length === 0) {
+  if (!allowEmpty && !text.trim() && imageIds.length === 0) {
     return { ok: false, error: "Write something first." };
   }
   return {
@@ -168,6 +211,37 @@ export function richContentText(content: RichContent): string {
     .join("\n");
 }
 
+export type OutlineEntry = {
+  level: 1 | 2 | 3;
+  text: string;
+  /**
+   * Position among the content's h1–h3 blocks (empty ones included), so the
+   * nth rendered `h1, h2, h3` element is this heading.
+   */
+  index: number;
+};
+
+/** The headings with text, for a table of contents. */
+export function richContentOutline(content: RichContent): OutlineEntry[] {
+  const outline: OutlineEntry[] = [];
+  let index = 0;
+  for (const node of content) {
+    if (node.type !== "h1" && node.type !== "h2" && node.type !== "h3") {
+      continue;
+    }
+    const heading = blockText(node).trim();
+    if (heading) {
+      outline.push({
+        level: Number(node.type.slice(1)) as 1 | 2 | 3,
+        text: heading,
+        index,
+      });
+    }
+    index += 1;
+  }
+  return outline;
+}
+
 /** Distinct uploaded image ids, in order of appearance. */
 export function richContentImageIds(content: RichContent): string[] {
   return [
@@ -191,7 +265,7 @@ export function richContentMentionIds(content: RichContent): string[] {
 
 /**
  * Give each mention the name Planeward reported, and turn mentions of
- * unknown members into plain text.
+ * unknown members into plain text. An empty map turns every mention into text.
  */
 export function applyMentionNames(
   content: RichContent,

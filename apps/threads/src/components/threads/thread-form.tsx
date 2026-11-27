@@ -1,5 +1,7 @@
 import { useCallback, useState } from "react";
 
+import { stripMentionInputs } from "@repo/rich-text/content";
+import { IMAGE_ACCEPT } from "@repo/rich-text/images";
 import { Button } from "@repo/ui/components/button";
 import { ImageProvider } from "@repo/ui/components/editor/image-node";
 import { MentionProvider } from "@repo/ui/components/editor/mention-node";
@@ -11,9 +13,7 @@ import {
 import { Input } from "@repo/ui/components/input";
 import { Label } from "@repo/ui/components/label";
 
-import { IMAGE_ACCEPT } from "@/lib/images";
 import { useMemberSearch, useUploadImage } from "@/lib/queries";
-import { stripMentionInputs } from "@/lib/rich-content";
 
 export type ThreadDraft = { title: string; content: Value };
 

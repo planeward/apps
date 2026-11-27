@@ -8,9 +8,9 @@ import {
 } from "@tanstack/react-query";
 
 import { useViewerFetch } from "@repo/planeward/client";
+import { MAX_IMAGE_BYTES } from "@repo/rich-text/images";
 
 import { readError } from "./api";
-import { MAX_IMAGE_BYTES } from "./images";
 import type {
   ChannelPageJson,
   MentionCandidateJson,
