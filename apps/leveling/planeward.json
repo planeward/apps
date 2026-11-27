@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/planeward/schema/planeward.schema.json",
+  "name": "Leveling",
+  "slug": "leveling",
+  "experiencePath": "/experience",
+  "dashboardPath": "/dashboard",
+  "webhookPath": "/api/webhooks/planeward",
+  "scopes": [
+    "COMMUNITY_MEMBERS_READ",
+    "COMMUNITY_MESSAGES_READ",
+    "COURSES_READ",
+    "EVENTS_READ",
+    "COMMUNITY_BADGES_WRITE",
+    "COMMUNITY_NOTIFICATIONS_WRITE"
+  ],
+  "dev": {
+    "command": "CLOUDFLARE_INCLUDE_PROCESS_ENV=true vite dev --port 3012 --strictPort",
+    "url": "http://localhost:3012",
+    "grants": {
+      "dashboard": { "levels.manage": true, "xp.adjust": true }
+    }
+  }
+}
