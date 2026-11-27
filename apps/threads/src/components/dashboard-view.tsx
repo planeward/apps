@@ -50,7 +50,7 @@ function DashboardContent() {
 
 export function DashboardView() {
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-4 p-4 sm:p-6">
+    <main className="flex flex-col gap-4 p-4 sm:p-6">
       <FrameGate>
         <DashboardContent />
       </FrameGate>

@@ -11,7 +11,7 @@ import { ThreadView } from "./threads/thread-view";
 
 function ExperienceShell({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-4 p-4 sm:p-6">
+    <main className="flex flex-col gap-4 p-4 sm:p-6">
       <FrameGate>{children}</FrameGate>
     </main>
   );
