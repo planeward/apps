@@ -100,20 +100,30 @@ In production, each app's database is its own Postgres container on Dokploy. Hyp
 flowchart LR
   worker["Worker<br/>planeward-app-&lt;app&gt;"] --> hd["Hyperdrive<br/>(pooled, caching off)"]
   hd --> tunnel["Cloudflare Tunnel<br/>&lt;app&gt;-db.planeward.com"]
-  tunnel --> cfd["cloudflared<br/>(Dokploy)"]
-  cfd --> pg[("&lt;app&gt;-db<br/>postgres:18_tls")]
+  tunnel --> cfd["cloudflared<br/>(on the Dokploy server)"]
+  cfd -->|"localhost:&lt;port&gt;"| pg[("&lt;app&gt;-db<br/>postgres:18_tls")]
 ```
 
-1. **Database (Dokploy).** Run `ghcr.io/zhyporium/postgres:18_tls` with no published port:
+1. **Database (Dokploy).** Create a Compose service running `ghcr.io/zhyporium/postgres:18_tls`:
    - `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` are the app's own, for example all `leveling`, with a long random password.
    - `POSTGRES_SSL_CN` is `<app>-db.planeward.com`.
+   - Publish the port on the server's loopback only, for example `127.0.0.1:15440:5432`. That way the tunnel can reach it and the internet can't.
 
    The image turns TLS on with a self-signed certificate it keeps in the volume, because Hyperdrive refuses plain-text connections.
 
-2. **Tunnel.** Run one `cloudflared` container on the same Docker network as the databases, using the token from **Zero Trust › Networks › Tunnels › Create a tunnel**. For each app, add a **Published application route**:
+   | App           | Host port |
+   | ------------- | --------- |
+   | leveling      | 15440     |
+   | projects      | 15441     |
+   | website-embed | 15442     |
+   | polls         | 15443     |
+   | content       | 15444     |
+   | youtube       | 15445     |
+
+2. **Tunnel.** Reuse the server's existing tunnel, the one whose other routes point at `localhost`, since `cloudflared` runs on the server itself. Under **Zero Trust › Networks › Tunnels**, add a **Published application route** for each app:
    - hostname `<app>-db.planeward.com`
    - service type **TCP**
-   - URL `<container name>:5432`
+   - URL `localhost:<host port>`
 3. **Hyperdrive.** Go to **Storage & Databases › Hyperdrive › Create configuration › Private database**:
    - Pick the tunnel and the app's hostname, and let Hyperdrive create the Access application and service token automatically.
    - Enter the database name, user and password.
