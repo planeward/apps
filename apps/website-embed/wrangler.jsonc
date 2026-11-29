@@ -21,6 +21,13 @@
       "localConnectionString": "postgres://planeward_app:planeward_app@localhost:5442/planeward_app",
     },
   ],
+  // Production values that aren't secret. Locally, `.env` (and the emulator's
+  // PLANEWARD_* values) override these. Secrets stay in the dashboard
+  // (Workers & Pages › planeward-app-website-embed › Settings › Variables and Secrets).
+  "vars": {
+    "PLANEWARD_APP_ID": "cmx228jv8027207ok8oefjtye",
+    "PLANEWARD_BASE_URL": "https://app.planeward.com",
+  },
   "observability": {
     "enabled": true,
   },
