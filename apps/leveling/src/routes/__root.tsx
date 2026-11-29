@@ -21,7 +21,10 @@ export const Route = createRootRoute({
           "Activity XP and a level ladder for a Planeward community, shown as badges.",
       },
     ],
-    links: [{ rel: "stylesheet", href: appCss }],
+    links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "icon", href: "/logo.svg", type: "image/svg+xml" },
+    ],
   }),
   shellComponent: RootDocument,
 });

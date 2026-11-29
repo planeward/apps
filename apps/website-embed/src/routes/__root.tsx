@@ -21,7 +21,10 @@ export const Route = createRootRoute({
           "Show a website in a Planeward community channel, embedded or as a launch card, with an access-code pool.",
       },
     ],
-    links: [{ rel: "stylesheet", href: appCss }],
+    links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "icon", href: "/logo.svg", type: "image/svg+xml" },
+    ],
   }),
   shellComponent: RootDocument,
 });

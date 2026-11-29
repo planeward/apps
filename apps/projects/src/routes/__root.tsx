@@ -21,7 +21,10 @@ export const Route = createRootRoute({
           "Personal project boards for a Planeward community: Kanban, My tasks, and optional sharing with coaches.",
       },
     ],
-    links: [{ rel: "stylesheet", href: appCss }],
+    links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "icon", href: "/logo.svg", type: "image/svg+xml" },
+    ],
   }),
   shellComponent: RootDocument,
 });

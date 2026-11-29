@@ -18,7 +18,10 @@ export const Route = createRootRoute({
           "A YouTube video series per channel that works like a course, inside Planeward.",
       },
     ],
-    links: [{ rel: "stylesheet", href: appCss }],
+    links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "icon", href: "/logo.svg", type: "image/svg+xml" },
+    ],
   }),
   shellComponent: RootDocument,
 });

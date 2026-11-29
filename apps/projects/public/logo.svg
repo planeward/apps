@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Projects">
+  <rect width="512" height="512" fill="#0a0a0a"/>
+  <!-- First item: done -->
+  <rect x="104" y="116" width="76" height="76" rx="22" fill="#fff"/>
+  <path d="M122 154 L138 170 L164 140"
+        fill="none" stroke="#0a0a0a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Two open items -->
+  <path d="M114 236 H170 V292 H114 Z M114 346 H170 V402 H114 Z"
+        fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#fff">
+    <rect x="208" y="134" width="200" height="40" rx="20"/>
+    <rect x="208" y="244" width="168" height="40" rx="20"/>
+    <rect x="208" y="354" width="128" height="40" rx="20"/>
+  </g>
+</svg>

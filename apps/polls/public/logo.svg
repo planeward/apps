@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Polls">
+  <rect width="512" height="512" fill="#0a0a0a"/>
+  <!-- The picked choice -->
+  <circle cx="144" cy="152" r="40" fill="#fff"/>
+  <circle cx="144" cy="152" r="14" fill="#0a0a0a"/>
+  <!-- Two other choices -->
+  <g fill="none" stroke="#fff" stroke-width="16">
+    <circle cx="144" cy="256" r="32"/>
+    <circle cx="144" cy="360" r="32"/>
+  </g>
+  <g fill="#fff">
+    <rect x="212" y="132" width="196" height="40" rx="20"/>
+    <rect x="212" y="236" width="160" height="40" rx="20"/>
+    <rect x="212" y="340" width="120" height="40" rx="20"/>
+  </g>
+</svg>

@@ -22,7 +22,10 @@ export const Route = createRootRoute({
           "One rich-text page per Planeward channel: drafts, publishing and history.",
       },
     ],
-    links: [{ rel: "stylesheet", href: appCss }],
+    links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "icon", href: "/logo.svg", type: "image/svg+xml" },
+    ],
   }),
   shellComponent: RootDocument,
 });

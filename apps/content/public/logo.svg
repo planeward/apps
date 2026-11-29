@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Content">
+  <rect width="512" height="512" fill="#0a0a0a"/>
+  <!-- A page with a folded corner -->
+  <path d="M152 96 H304 L392 184 V392 Q392 416 368 416 H152 Q128 416 128 392 V120 Q128 96 152 96 Z M304 96 V160 Q304 184 328 184 H392"
+        fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Its text -->
+  <g fill="#fff">
+    <rect x="176" y="248" width="168" height="28" rx="14"/>
+    <rect x="176" y="300" width="168" height="28" rx="14"/>
+    <rect x="176" y="352" width="112" height="28" rx="14"/>
+  </g>
+</svg>

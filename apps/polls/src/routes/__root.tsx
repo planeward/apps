@@ -21,7 +21,10 @@ export const Route = createRootRoute({
           "Polls for a Planeward community: single and multiple choice, anonymous voting, hidden results and announcements.",
       },
     ],
-    links: [{ rel: "stylesheet", href: appCss }],
+    links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "icon", href: "/logo.svg", type: "image/svg+xml" },
+    ],
   }),
   shellComponent: RootDocument,
 });
