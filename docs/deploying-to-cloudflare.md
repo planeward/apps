@@ -134,14 +134,28 @@ flowchart LR
    - Upload the database's `/var/lib/postgresql/tls/server.crt` as a CA certificate and choose **Verify CA**.
    - Connect through **Workers VPC** instead, and select `server.crt` as the VPC Service's custom CA.
 
-4. **Migrations.** Workers Builds can't reach a private database, so make the deploy command `pnpm cf:deploy` and drop the `DATABASE_URL` build variable. Run migrations from your machine through the tunnel. An Access policy on the hostname has to allow you.
+4. **Migrations in Workers Builds.** The build machines can't reach the database directly, so `scripts/migrate-through-tunnel.sh` opens the tunnel with an Access service token, runs the app's `pnpm db:migrate` against it, and then lets the deploy continue.
+
+   **Service token (once).** Go to **Zero Trust › Access › Service Auth › Create service token**, name it for example `workers-builds`, and copy the client ID and secret.
+
+   **Per app.** On the Access application Hyperdrive created for `<app>-db.planeward.com`, add a policy with action **Service Auth** that includes that token. Then set the app's Workers Builds project as below, where the values shown are leveling's:
+
+   | Setting                    | Value                                                                                      |
+   | -------------------------- | ------------------------------------------------------------------------------------------ |
+   | Deploy command             | `bash ../../scripts/migrate-through-tunnel.sh && pnpm cf:deploy`                           |
+   | Build variable             | `DB_TUNNEL_HOSTNAME` = `leveling-db.planeward.com`                                         |
+   | Build variable (encrypted) | `DATABASE_URL` = `postgres://leveling:<password>@localhost:15440/leveling?sslmode=require` |
+   | Build variable (encrypted) | `CF_ACCESS_CLIENT_ID` = the token's client ID                                              |
+   | Build variable (encrypted) | `CF_ACCESS_CLIENT_SECRET` = the token's client secret                                      |
+
+   `DATABASE_URL` points at `localhost`, because the script opens the tunnel on that port inside the build. Use `sslmode=require`, not `verify-full`: `localhost` isn't the certificate's name. Non-production deploys (`pnpm cf:upload`) don't migrate.
+
+   **From your machine instead.** Allow your email on the same Access application, then run:
 
    ```bash
    cloudflared access tcp --hostname leveling-db.planeward.com --url localhost:15440
    DATABASE_URL="postgres://leveling:<password>@localhost:15440/leveling?sslmode=require" \
      pnpm --filter @repo/leveling db:migrate
    ```
-
-   Run it before you deploy a schema change.
 
 See Cloudflare's [TanStack Start on Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/tanstack-start/), [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) and [secrets](https://developers.cloudflare.com/workers/configuration/secrets/) docs for details.
