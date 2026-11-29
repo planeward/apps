@@ -10,9 +10,12 @@ import {
 import { useViewerFetch } from "@repo/planeward/client";
 
 import { readError } from "./api";
+import type { AnnounceSettings } from "./levels/announce";
 import type { Ladder } from "./levels/ladder";
 import type { XpRules } from "./levels/xp";
 import type {
+  AnnounceTestJson,
+  DashboardAnnounceJson,
   DashboardLadderJson,
   DashboardMembersJson,
   LeaderboardJson,
@@ -51,6 +54,7 @@ export const queryKeys = {
   dashboard: ["dashboard"] as const,
   dashboardLadder: ["dashboard", "ladder"] as const,
   dashboardRules: ["dashboard", "rules"] as const,
+  dashboardAnnounce: ["dashboard", "announce"] as const,
   dashboardMembers: (search: string, offset: number) =>
     ["dashboard", "members", search, offset] as const,
 };
@@ -114,6 +118,47 @@ export function useSaveRules() {
       }).then((r) => r.rules),
     onSuccess: (rules) =>
       queryClient.setQueryData(queryKeys.dashboardRules, rules),
+  });
+}
+
+export function useDashboardAnnounce() {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.dashboardAnnounce,
+    queryFn: () => api<DashboardAnnounceJson>("/api/dashboard/announce"),
+  });
+}
+
+export function useSaveAnnounce() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (settings: AnnounceSettings) =>
+      api<DashboardAnnounceJson>("/api/dashboard/announce", {
+        method: "PUT",
+        body: settings,
+      }),
+    onSuccess: (data) =>
+      queryClient.setQueryData(queryKeys.dashboardAnnounce, data),
+  });
+}
+
+export function useTestAnnounce() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      channelId: string;
+      template: string;
+      level: number;
+    }) =>
+      api<AnnounceTestJson>("/api/dashboard/announce/test", {
+        method: "POST",
+        body: input,
+      }),
+    // A test in the saved channel clears the recorded error.
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboardAnnounce }),
   });
 }
 

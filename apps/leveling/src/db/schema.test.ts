@@ -52,6 +52,21 @@ describe("level_settings", () => {
     const version = config.columns.find((c) => c.name === "ladder_version");
     assert.equal(version?.default, 0);
   });
+
+  it("starts with level-up messages off, mentioning, from level 2", () => {
+    const config = getTableConfig(levelSettings);
+    const column = (name: string) =>
+      config.columns.find((c) => c.name === name);
+    assert.equal(column("announce_enabled")?.default, false);
+    assert.equal(column("announce_channel_id")?.notNull, false);
+    assert.equal(column("announce_mention")?.default, true);
+    assert.equal(column("announce_min_level")?.default, 2);
+    assert.equal(
+      column("announce_template")?.default,
+      "🎉 {member} reached level {level}: {levelName}!"
+    );
+    assert.equal(column("announce_last_error")?.notNull, false);
+  });
 });
 
 describe("members", () => {
@@ -66,6 +81,7 @@ describe("members", () => {
     assert.equal(column("xp")?.default, 0);
     assert.equal(column("badge_level")?.notNull, false);
     assert.equal(column("notified_level")?.default, 1);
+    assert.equal(column("announced_level")?.default, 0);
     assert.equal(column("hidden_at")?.notNull, false);
   });
 });

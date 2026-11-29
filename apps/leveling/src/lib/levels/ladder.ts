@@ -2,8 +2,17 @@ import { z } from "zod";
 
 import type { CommunityBadgeWrite } from "@planeward/sdk/server";
 
-/** One rung of the ladder. Level numbers are 1-based positions. */
-export type LadderLevel = { name: string; minXp: number };
+import { ANNOUNCE_TEMPLATE_MAX } from "./announce";
+
+/**
+ * One rung of the ladder. Level numbers are 1-based positions.
+ * `announceMessage`, when set, is posted instead of the level-up template.
+ */
+export type LadderLevel = {
+  name: string;
+  minXp: number;
+  announceMessage?: string;
+};
 export type Ladder = LadderLevel[];
 
 /** Planeward allows 50 badges per app; the ladder uses at most 20. */
@@ -52,6 +61,15 @@ export const ladderSchema = z
     z.object({
       name: z.string().trim().min(1).max(MAX_LEVEL_NAME),
       minXp: z.number().int().min(0).max(MAX_MIN_XP),
+      announceMessage: z
+        .string()
+        .trim()
+        .max(
+          ANNOUNCE_TEMPLATE_MAX,
+          `Keep level messages under ${ANNOUNCE_TEMPLATE_MAX} characters.`
+        )
+        .optional()
+        .transform((value) => value || undefined),
     })
   )
   .min(1, "The ladder needs at least one level.")

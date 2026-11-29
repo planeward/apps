@@ -15,6 +15,7 @@ import { Input } from "@repo/ui/components/input";
 import { Label } from "@repo/ui/components/label";
 
 import { formatNumber } from "@/lib/format";
+import { ANNOUNCE_TEMPLATE_MAX } from "@/lib/levels/announce";
 import {
   DEFAULT_LADDER,
   ladderSchema,
@@ -28,7 +29,7 @@ import type { DashboardLadderJson } from "@/lib/types";
 
 import { ProgressBar } from "./progress-bar";
 
-type Row = { id: string; name: string; minXp: string };
+type Row = { id: string; name: string; minXp: string; message: string };
 
 let nextId = 0;
 const toRows = (ladder: Ladder): Row[] =>
@@ -36,13 +37,16 @@ const toRows = (ladder: Ladder): Row[] =>
     id: `row-${(nextId += 1)}`,
     name: rung.name,
     minXp: String(rung.minXp),
+    message: rung.announceMessage ?? "",
   }));
 
 function toLadder(rows: Row[]) {
   return ladderSchema.safeParse(
-    rows.map((row) => ({
+    rows.map((row, index) => ({
       name: row.name,
       minXp: row.minXp.trim() === "" ? Number.NaN : Number(row.minXp),
+      // Level 1 is never announced.
+      announceMessage: index === 0 ? undefined : row.message,
     }))
   );
 }
@@ -121,7 +125,9 @@ export function LadderEditor({
         <CardDescription>
           Up to {MAX_LEVELS} levels. Each level is a badge (<code>level-1</code>
           , <code>level-2</code>…), and a member holds the one for their XP.
-          Saving re-checks every member’s badge without sending notifications.
+          Saving re-checks every member’s badge without sending notifications. A
+          level’s own level-up message replaces the template in Level-up
+          messages.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -186,6 +192,24 @@ export function LadderEditor({
                 >
                   <Trash2Icon />
                 </Button>
+                {index > 0 && (canManage || row.message) ? (
+                  <>
+                    <Label htmlFor={`${row.id}-message`} className="sr-only">
+                      Level {index + 1} level-up message
+                    </Label>
+                    <Input
+                      id={`${row.id}-message`}
+                      className="col-start-2 col-end-4 h-7 text-xs"
+                      value={row.message}
+                      maxLength={ANNOUNCE_TEMPLATE_MAX}
+                      placeholder="Level-up message (optional, replaces the template)"
+                      disabled={!canManage || busy}
+                      onChange={(event) =>
+                        update(row.id, { message: event.target.value })
+                      }
+                    />
+                  </>
+                ) : null}
               </li>
             ))}
           </ol>

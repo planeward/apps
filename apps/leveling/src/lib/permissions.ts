@@ -13,7 +13,7 @@ export const permissions = definePermissions({
       key: "levels.manage",
       name: "Manage levels",
       description:
-        "Edit the level ladder and XP rules, and re-sync level badges.",
+        "Edit the level ladder, XP rules and level-up messages, and re-sync level badges.",
       default: "off",
     },
     {

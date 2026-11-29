@@ -1,5 +1,6 @@
 import type { Installation, WebhookDelivery } from "@/db";
 
+import type { AnnounceErrorCode, AnnounceSettings } from "./levels/announce";
 import type { Ladder, LevelProgress } from "./levels/ladder";
 import type { XpRules, XpSource } from "./levels/xp";
 
@@ -85,6 +86,23 @@ export type DashboardMembersJson = {
   offset: number;
   limit: number;
 };
+
+export type AnnounceChannelJson = { id: string; name: string };
+
+/** `GET|PUT /api/dashboard/announce`. */
+export type DashboardAnnounceJson = {
+  settings: AnnounceSettings;
+  /** Text channels `@everyone` can view, where messages can go. */
+  channels: AnnounceChannelJson[];
+  /** Why the channel list couldn't be read, if it couldn't. */
+  listError: string | null;
+  lastError: { code: AnnounceErrorCode; at: string } | null;
+};
+
+/** `POST /api/dashboard/announce/test`. */
+export type AnnounceTestJson =
+  | { posted: true; body: string }
+  | { posted: false; code: AnnounceErrorCode | null; error: string };
 
 export type SyncResultJson = {
   phase: "badges" | "members";

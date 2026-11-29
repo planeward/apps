@@ -11,6 +11,11 @@ import {
 } from "@/db";
 
 import {
+  DEFAULT_ANNOUNCE,
+  type AnnounceErrorCode,
+  type AnnounceSettings,
+} from "./levels/announce";
+import {
   badgeDefinitionsPending,
   reconcileMember,
   syncBadgeDefinitions,
@@ -18,6 +23,12 @@ import {
   type LevelContext,
 } from "./levels/badges";
 import { DEFAULT_LADDER, parseLadder, type Ladder } from "./levels/ladder";
+import {
+  postLevelUp,
+  type AnnounceStore,
+  type LevelUp,
+  type PostLevelUpResult,
+} from "./levels/post-level-up";
 import { SYNC_BATCH_SIZE } from "./levels/sync";
 import {
   capChatXp,
@@ -39,7 +50,16 @@ import { planewardForInstallation } from "./planeward";
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Executor = Database | Tx;
 
-export type Settings = { ladder: Ladder; rules: XpRules; version: number };
+export type AnnounceError = { code: AnnounceErrorCode; at: Date };
+
+export type Settings = {
+  ladder: Ladder;
+  rules: XpRules;
+  version: number;
+  announce: AnnounceSettings;
+  /** Why the last level-up message couldn't be posted, until one is. */
+  announceError: AnnounceError | null;
+};
 
 export async function getSettings(
   db: Executor,
@@ -51,22 +71,45 @@ export async function getSettings(
     .where(eq(levelSettings.installationId, installationId))
     .limit(1);
   if (!row) {
-    return { ladder: DEFAULT_LADDER, rules: DEFAULT_RULES, version: 0 };
+    return {
+      ladder: DEFAULT_LADDER,
+      rules: DEFAULT_RULES,
+      version: 0,
+      announce: DEFAULT_ANNOUNCE,
+      announceError: null,
+    };
   }
   return {
     ladder: parseLadder(row.ladder),
     rules: parseRules(row.rules),
     version: row.ladderVersion,
+    announce: {
+      enabled: row.announceEnabled,
+      channelId: row.announceChannelId,
+      template: row.announceTemplate,
+      mention: row.announceMention,
+      minLevel: row.announceMinLevel,
+    },
+    announceError:
+      row.announceLastError && row.announceLastErrorAt
+        ? { code: row.announceLastError, at: row.announceLastErrorAt }
+        : null,
   };
 }
 
+/** What a level badge shows: a ladder edit that changes it needs a re-sync. */
+const badgeShape = (ladder: Ladder) =>
+  JSON.stringify(ladder.map(({ name, minXp }) => [name, minXp]));
+
 /**
- * Saves the ladder and/or rules. A changed ladder bumps the version, which
- * marks every member for a badge re-check (`/api/dashboard/sync`).
+ * Saves the ladder, rules and/or level-up message settings. A ladder change
+ * to a name or threshold bumps the version, which marks every member for a
+ * badge re-check (`/api/dashboard/sync`); per-level messages don't. Picking
+ * another channel clears the last message error.
  */
 export async function saveSettings(
   installationId: string,
-  next: { ladder?: Ladder; rules?: XpRules }
+  next: { ladder?: Ladder; rules?: XpRules; announce?: AnnounceSettings }
 ): Promise<Settings> {
   return getDb().transaction(async (tx) => {
     await tx.execute(
@@ -75,19 +118,50 @@ export async function saveSettings(
     const current = await getSettings(tx, installationId);
     const ladder = next.ladder ?? current.ladder;
     const rules = next.rules ?? current.rules;
+    const announce = next.announce ?? current.announce;
     const changed =
       next.ladder !== undefined &&
-      JSON.stringify(next.ladder) !== JSON.stringify(current.ladder);
+      badgeShape(next.ladder) !== badgeShape(current.ladder);
     const version = changed ? current.version + 1 : current.version;
+    const channelChanged = announce.channelId !== current.announce.channelId;
+    const values = {
+      ladder,
+      rules,
+      ladderVersion: version,
+      announceEnabled: announce.enabled,
+      announceChannelId: announce.channelId,
+      announceTemplate: announce.template,
+      announceMention: announce.mention,
+      announceMinLevel: announce.minLevel,
+      // Untouched otherwise: a webhook may be recording one right now.
+      ...(channelChanged
+        ? { announceLastError: null, announceLastErrorAt: null }
+        : {}),
+    };
+    const announceError = channelChanged ? null : current.announceError;
     await tx
       .insert(levelSettings)
-      .values({ installationId, ladder, rules, ladderVersion: version })
+      .values({ installationId, ...values })
       .onConflictDoUpdate({
         target: levelSettings.installationId,
-        set: { ladder, rules, ladderVersion: version, updatedAt: new Date() },
+        set: { ...values, updatedAt: new Date() },
       });
-    return { ladder, rules, version };
+    return { ladder, rules, version, announce, announceError };
   });
+}
+
+/** Records (or, with null, clears) the last level-up message error. */
+export async function setAnnounceError(
+  installationId: string,
+  code: AnnounceErrorCode | null
+): Promise<void> {
+  await getDb()
+    .update(levelSettings)
+    .set({
+      announceLastError: code,
+      announceLastErrorAt: code ? new Date() : null,
+    })
+    .where(eq(levelSettings.installationId, installationId));
 }
 
 /** Serializes everything that changes one member's XP or badge. */
@@ -165,7 +239,8 @@ const memberKey = (installationId: string, memberId: string) =>
 /**
  * Bring the member's badge in line with their XP inside the member lock, and
  * store the outcome. A throw rolls the whole transaction back (ledger change
- * included) so Planeward's retry starts clean.
+ * included) so Planeward's retry starts clean. Returns the genuine level-up
+ * decided here, if any, for `announceLevelUp` once the transaction commits.
  */
 async function reconcileInTx(
   tx: Tx,
@@ -173,7 +248,7 @@ async function reconcileInTx(
   memberId: string,
   settings: Settings,
   { notify }: { notify: boolean }
-): Promise<number | null> {
+): Promise<LevelUp | null> {
   const [row] = await tx
     .select()
     .from(members)
@@ -200,7 +275,75 @@ async function reconcileInTx(
       updatedAt: new Date(),
     })
     .where(memberKey(installationId, memberId));
-  return result.notified;
+  return result.levelUp === null
+    ? null
+    : { level: result.levelUp, previousNotifiedLevel: row.notifiedLevel };
+}
+
+function announceStore(
+  installationId: string,
+  memberId: string
+): AnnounceStore {
+  const db = getDb();
+  return {
+    async claim(level) {
+      const [claimed] = await db
+        .update(members)
+        .set({ announcedLevel: level })
+        .where(
+          and(
+            memberKey(installationId, memberId),
+            lt(members.announcedLevel, level),
+            isNull(members.hiddenAt)
+          )
+        )
+        .returning({ xp: members.xp, displayName: members.displayName });
+      return claimed ?? null;
+    },
+    async release({ level, previousNotifiedLevel }) {
+      await db
+        .update(members)
+        .set({
+          // Any value below `level` lets the retry claim it again.
+          announcedLevel: previousNotifiedLevel,
+          notifiedLevel: sql`case when ${members.notifiedLevel} = ${level} then ${previousNotifiedLevel} else ${members.notifiedLevel} end`,
+        })
+        .where(
+          and(
+            memberKey(installationId, memberId),
+            eq(members.announcedLevel, level)
+          )
+        );
+    },
+    recordError: (code) => setAnnounceError(installationId, code),
+    clearError: () => setAnnounceError(installationId, null),
+  };
+}
+
+/**
+ * The level-up chat message, after the member's transaction has committed
+ * (the claim must outlive a failed post). Throws when a retry could post it;
+ * the claim and notified level are released first.
+ */
+async function announceLevelUp(
+  installationId: string,
+  memberId: string,
+  levelUp: LevelUp
+): Promise<PostLevelUpResult> {
+  const settings = await getSettings(getDb(), installationId);
+  return postLevelUp(
+    {
+      installationId,
+      memberId,
+      settings: settings.announce,
+      ladder: settings.ladder,
+      // The installation comes from a verified token or a signed webhook.
+      api: planewardForInstallation(installationId),
+      store: announceStore(installationId, memberId),
+      hasError: settings.announceError !== null,
+    },
+    levelUp
+  );
 }
 
 async function chatXpOn(
@@ -344,7 +487,7 @@ export async function applyXpDecision(
     memberId = entry.memberId;
   }
 
-  await withMemberLock(installationId, memberId, async (tx) => {
+  const levelUp = await withMemberLock(installationId, memberId, async (tx) => {
     const settings = await getSettings(tx, installationId);
     let delta = 0;
 
@@ -418,10 +561,13 @@ export async function applyXpDecision(
       await addToMember(tx, installationId, memberId, delta, displayName);
     }
     // Also when nothing changed: a retry may still owe badge work.
-    await reconcileInTx(tx, installationId, memberId, settings, {
+    return reconcileInTx(tx, installationId, memberId, settings, {
       notify: true,
     });
   });
+
+  // Throws when the post can be retried, so Planeward redelivers the webhook.
+  if (levelUp) await announceLevelUp(installationId, memberId, levelUp);
 }
 
 /** Store a message's author, so reactions to it credit them. */
@@ -501,41 +647,63 @@ export async function adjustXp(
     displayName: string;
   }
 ): Promise<{ xp: number }> {
-  return withMemberLock(installationId, input.memberId, async (tx) => {
-    const settings = await getSettings(tx, installationId);
-    const [row] = await tx
-      .select({ xp: members.xp })
-      .from(members)
-      .where(memberKey(installationId, input.memberId))
-      .limit(1);
-    const current = row?.xp ?? 0;
-    if (current + input.amount < 0) {
-      throw new AdjustError(
-        `That would take ${input.displayName} below 0 XP (they have ${current}).`
+  const result = await withMemberLock(
+    installationId,
+    input.memberId,
+    async (tx) => {
+      const settings = await getSettings(tx, installationId);
+      const [row] = await tx
+        .select({ xp: members.xp })
+        .from(members)
+        .where(memberKey(installationId, input.memberId))
+        .limit(1);
+      const current = row?.xp ?? 0;
+      if (current + input.amount < 0) {
+        throw new AdjustError(
+          `That would take ${input.displayName} below 0 XP (they have ${current}).`
+        );
+      }
+      await tx.insert(xpEntries).values({
+        installationId,
+        memberId: input.memberId,
+        key: xpKeys.manual(crypto.randomUUID()),
+        source: "manual",
+        amount: input.amount,
+        occurredAt: new Date(),
+        reason: input.reason,
+        actorName: input.actorName,
+      });
+      await addToMember(
+        tx,
+        installationId,
+        input.memberId,
+        input.amount,
+        input.displayName
+      );
+      const levelUp = await reconcileInTx(
+        tx,
+        installationId,
+        input.memberId,
+        settings,
+        { notify: true }
+      );
+      return { xp: current + input.amount, levelUp };
+    }
+  );
+
+  if (result.levelUp) {
+    try {
+      await announceLevelUp(installationId, input.memberId, result.levelUp);
+    } catch (error) {
+      // The XP is saved and nothing redelivers a staff action. The claim and
+      // notified level were released, so the member's next XP posts it.
+      console.warn(
+        `[leveling] installation ${installationId}: level-up message for ${input.memberId} failed; it goes out with their next XP.`,
+        error
       );
     }
-    await tx.insert(xpEntries).values({
-      installationId,
-      memberId: input.memberId,
-      key: xpKeys.manual(crypto.randomUUID()),
-      source: "manual",
-      amount: input.amount,
-      occurredAt: new Date(),
-      reason: input.reason,
-      actorName: input.actorName,
-    });
-    await addToMember(
-      tx,
-      installationId,
-      input.memberId,
-      input.amount,
-      input.displayName
-    );
-    await reconcileInTx(tx, installationId, input.memberId, settings, {
-      notify: true,
-    });
-    return { xp: current + input.amount };
-  });
+  }
+  return { xp: result.xp };
 }
 
 export async function pendingSyncCount(

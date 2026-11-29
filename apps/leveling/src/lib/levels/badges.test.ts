@@ -142,7 +142,12 @@ describe("reconcileMember", () => {
       { xp: 6, badgeLevel: null, notifiedLevel: 1, hidden: false },
       { notify: true }
     );
-    assert.deepEqual(first, { badgeLevel: 2, notifiedLevel: 2, notified: 2 });
+    assert.deepEqual(first, {
+      badgeLevel: 2,
+      notifiedLevel: 2,
+      notified: 2,
+      levelUp: 2,
+    });
 
     const second = await reconcileMember(
       ctx,
@@ -150,7 +155,12 @@ describe("reconcileMember", () => {
       { xp: 25, badgeLevel: 2, notifiedLevel: 2, hidden: false },
       { notify: true }
     );
-    assert.deepEqual(second, { badgeLevel: 3, notifiedLevel: 3, notified: 3 });
+    assert.deepEqual(second, {
+      badgeLevel: 3,
+      notifiedLevel: 3,
+      notified: 3,
+      levelUp: 3,
+    });
     assert.deepEqual(calls.log, [
       "award badge_level-2",
       "award badge_level-3",
@@ -181,6 +191,7 @@ describe("reconcileMember", () => {
       badgeLevel: 2,
       notifiedLevel: 3,
       notified: null,
+      levelUp: null,
     });
     assert.equal(calls.notifications.length, 0);
   });
@@ -242,6 +253,7 @@ describe("reconcileMember", () => {
       badgeLevel: null,
       notifiedLevel: 2,
       notified: 2,
+      levelUp: 2,
     });
     assert.equal(calls.notifications.length, 1);
   });
@@ -261,6 +273,8 @@ describe("reconcileMember", () => {
       badgeLevel: 2,
       notifiedLevel: 2,
       notified: null,
+      // The chat message still follows the level-up.
+      levelUp: 2,
     });
     assert.equal(calls.awards.length, 1);
   });
@@ -286,6 +300,7 @@ describe("reconcileMember", () => {
       badgeLevel: null,
       notifiedLevel: 3,
       notified: null,
+      levelUp: null,
     });
     assert.deepEqual(calls.revokes, ["cm_1:badge_level-3"]);
 
@@ -299,6 +314,7 @@ describe("reconcileMember", () => {
       badgeLevel: 3,
       notifiedLevel: 3,
       notified: null,
+      levelUp: null,
     });
     assert.equal(calls.notifications.length, 0);
   });

@@ -23,6 +23,8 @@ import { Route as ApiDashboardMembersRouteImport } from './routes/api/dashboard/
 import { Route as ApiDashboardRulesRouteImport } from './routes/api/dashboard/rules'
 import { Route as ApiDashboardSyncRouteImport } from './routes/api/dashboard/sync'
 import { Route as ApiWebhooksPlanewardRouteImport } from './routes/api/webhooks/planeward'
+import { Route as ApiDashboardAnnounceIndexRouteImport } from './routes/api/dashboard/announce/index'
+import { Route as ApiDashboardAnnounceTestRouteImport } from './routes/api/dashboard/announce/test'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -95,6 +97,18 @@ const ApiWebhooksPlanewardRoute = ApiWebhooksPlanewardRouteImport.update({
   path: '/api/webhooks/planeward',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiDashboardAnnounceIndexRoute =
+  ApiDashboardAnnounceIndexRouteImport.update({
+    id: '/api/dashboard/announce/',
+    path: '/api/dashboard/announce/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiDashboardAnnounceTestRoute =
+  ApiDashboardAnnounceTestRouteImport.update({
+    id: '/api/dashboard/announce/test',
+    path: '/api/dashboard/announce/test',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -111,6 +125,8 @@ export interface FileRoutesByFullPath {
   '/api/dashboard/sync': typeof ApiDashboardSyncRoute
   '/api/webhooks/planeward': typeof ApiWebhooksPlanewardRoute
   '/api/dashboard/': typeof ApiDashboardIndexRoute
+  '/api/dashboard/announce/test': typeof ApiDashboardAnnounceTestRoute
+  '/api/dashboard/announce/': typeof ApiDashboardAnnounceIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -127,6 +143,8 @@ export interface FileRoutesByTo {
   '/api/dashboard/sync': typeof ApiDashboardSyncRoute
   '/api/webhooks/planeward': typeof ApiWebhooksPlanewardRoute
   '/api/dashboard': typeof ApiDashboardIndexRoute
+  '/api/dashboard/announce/test': typeof ApiDashboardAnnounceTestRoute
+  '/api/dashboard/announce': typeof ApiDashboardAnnounceIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -144,6 +162,8 @@ export interface FileRoutesById {
   '/api/dashboard/sync': typeof ApiDashboardSyncRoute
   '/api/webhooks/planeward': typeof ApiWebhooksPlanewardRoute
   '/api/dashboard/': typeof ApiDashboardIndexRoute
+  '/api/dashboard/announce/test': typeof ApiDashboardAnnounceTestRoute
+  '/api/dashboard/announce/': typeof ApiDashboardAnnounceIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -162,6 +182,8 @@ export interface FileRouteTypes {
     | '/api/dashboard/sync'
     | '/api/webhooks/planeward'
     | '/api/dashboard/'
+    | '/api/dashboard/announce/test'
+    | '/api/dashboard/announce/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -178,6 +200,8 @@ export interface FileRouteTypes {
     | '/api/dashboard/sync'
     | '/api/webhooks/planeward'
     | '/api/dashboard'
+    | '/api/dashboard/announce/test'
+    | '/api/dashboard/announce'
   id:
     | '__root__'
     | '/'
@@ -194,6 +218,8 @@ export interface FileRouteTypes {
     | '/api/dashboard/sync'
     | '/api/webhooks/planeward'
     | '/api/dashboard/'
+    | '/api/dashboard/announce/test'
+    | '/api/dashboard/announce/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -211,6 +237,8 @@ export interface RootRouteChildren {
   ApiDashboardSyncRoute: typeof ApiDashboardSyncRoute
   ApiWebhooksPlanewardRoute: typeof ApiWebhooksPlanewardRoute
   ApiDashboardIndexRoute: typeof ApiDashboardIndexRoute
+  ApiDashboardAnnounceTestRoute: typeof ApiDashboardAnnounceTestRoute
+  ApiDashboardAnnounceIndexRoute: typeof ApiDashboardAnnounceIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -313,6 +341,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWebhooksPlanewardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/dashboard/announce/': {
+      id: '/api/dashboard/announce/'
+      path: '/api/dashboard/announce'
+      fullPath: '/api/dashboard/announce/'
+      preLoaderRoute: typeof ApiDashboardAnnounceIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/dashboard/announce/test': {
+      id: '/api/dashboard/announce/test'
+      path: '/api/dashboard/announce/test'
+      fullPath: '/api/dashboard/announce/test'
+      preLoaderRoute: typeof ApiDashboardAnnounceTestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -331,6 +373,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiDashboardSyncRoute: ApiDashboardSyncRoute,
   ApiWebhooksPlanewardRoute: ApiWebhooksPlanewardRoute,
   ApiDashboardIndexRoute: ApiDashboardIndexRoute,
+  ApiDashboardAnnounceTestRoute: ApiDashboardAnnounceTestRoute,
+  ApiDashboardAnnounceIndexRoute: ApiDashboardAnnounceIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

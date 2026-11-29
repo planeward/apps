@@ -26,6 +26,10 @@ const SCOPES = [
     use: "Message and reaction webhooks for chat XP",
   },
   {
+    name: "COMMUNITY_MESSAGES_WRITE",
+    use: "Post level-up messages in a chat channel",
+  },
+  {
     name: "COURSES_READ",
     use: "Lesson and course completion webhooks",
   },

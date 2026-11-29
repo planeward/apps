@@ -10,6 +10,7 @@ import { Skeleton } from "@repo/ui/components/skeleton";
 import { useDashboardLadder } from "@/lib/queries";
 import { useViewerClaims } from "@/lib/use-viewer-claims";
 
+import { AnnounceCard } from "./announce-card";
 import { DashboardOverview } from "./dashboard-overview";
 import { FrameGate } from "./frame-gate";
 import { LadderEditor } from "./ladder-editor";
@@ -44,7 +45,8 @@ function LadderSection({ canManage }: { canManage: boolean }) {
 
 function DashboardContent() {
   // UI gate only; every dashboard API route also requires role "admin", and
-  // writes the dashboard permissions `levels.manage` / `xp.adjust`.
+  // writes the dashboard permissions `levels.manage` / `xp.adjust` (level-up
+  // messages and their test are `levels.manage`).
   const claims = useViewerClaims();
 
   if (!claims) return <Skeleton className="h-48 w-full" />;
@@ -73,7 +75,10 @@ function DashboardContent() {
         </p>
       </header>
       <LadderSection canManage={canManage} />
-      <RulesForm canManage={canManage} />
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <RulesForm canManage={canManage} />
+        <AnnounceCard canManage={canManage} />
+      </div>
       <MembersTable canAdjust={can(claims, "xp.adjust")} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <DashboardOverview />

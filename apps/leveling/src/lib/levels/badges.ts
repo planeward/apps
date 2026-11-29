@@ -70,6 +70,11 @@ export type ReconcileResult = {
   notifiedLevel: number;
   /** The level announced in this call, if any. */
   notified: number | null;
+  /**
+   * The genuine level-up decided in this call (`plan.notifyLevel`), sent or
+   * not: what a level-up chat message follows.
+   */
+  levelUp: number | null;
 };
 
 /**
@@ -138,7 +143,12 @@ export async function reconcileMember(
     }
   }
 
-  return { badgeLevel, notifiedLevel: plan.nextNotifiedLevel, notified };
+  return {
+    badgeLevel,
+    notifiedLevel: plan.nextNotifiedLevel,
+    notified,
+    levelUp: plan.notifyLevel,
+  };
 }
 
 /**

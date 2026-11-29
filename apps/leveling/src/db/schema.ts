@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   index,
   integer,
@@ -12,6 +13,11 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import {
+  DEFAULT_ANNOUNCE_MIN_LEVEL,
+  DEFAULT_ANNOUNCE_TEMPLATE,
+  type AnnounceErrorCode,
+} from "../lib/levels/announce";
 import type { Ladder } from "../lib/levels/ladder";
 import type { XpRules } from "../lib/levels/xp";
 
@@ -37,14 +43,33 @@ export const webhookDeliveries = pgTable("webhook_deliveries", {
 
 /**
  * The ladder and XP rules per installation (levels are community-wide). No
- * row means the defaults. `ladderVersion` goes up on every ladder edit;
- * members whose `syncedVersion` is behind still need their badge re-checked.
+ * row means the defaults. `ladderVersion` goes up on every ladder edit that
+ * changes a badge (a name or an XP threshold); members whose `syncedVersion`
+ * is behind still need their badge re-checked. `announce*` configure
+ * level-up messages in a chat channel; per-level overrides are the ladder
+ * levels' `announceMessage`.
  */
 export const levelSettings = pgTable("level_settings", {
   installationId: text("installation_id").primaryKey(),
   ladder: jsonb("ladder").$type<Ladder>().notNull(),
   rules: jsonb("rules").$type<XpRules>().notNull(),
   ladderVersion: integer("ladder_version").notNull().default(0),
+  announceEnabled: boolean("announce_enabled").notNull().default(false),
+  announceChannelId: text("announce_channel_id"),
+  announceTemplate: text("announce_template")
+    .notNull()
+    .default(DEFAULT_ANNOUNCE_TEMPLATE),
+  /** `{member}` is an `@[id]` mention; otherwise the member's escaped name. */
+  announceMention: boolean("announce_mention").notNull().default(true),
+  /** No message for levels below this one. */
+  announceMinLevel: integer("announce_min_level")
+    .notNull()
+    .default(DEFAULT_ANNOUNCE_MIN_LEVEL),
+  /** Why the last level-up message couldn't be posted, until one is. */
+  announceLastError: text("announce_last_error").$type<AnnounceErrorCode>(),
+  announceLastErrorAt: timestamp("announce_last_error_at", {
+    withTimezone: true,
+  }),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -55,6 +80,8 @@ export const levelSettings = pgTable("level_settings", {
  * their active ledger entries, kept in step in the same transaction.
  * `badgeLevel` is the level badge they hold; `notifiedLevel` the highest
  * level announced (or reached silently), so each level is announced once.
+ * `announcedLevel` is the highest level claimed for a chat message, so a
+ * redelivered webhook never posts the same level-up twice.
  */
 export const members = pgTable(
   "members",
@@ -65,6 +92,7 @@ export const members = pgTable(
     xp: integer("xp").notNull().default(0),
     badgeLevel: integer("badge_level"),
     notifiedLevel: integer("notified_level").notNull().default(1),
+    announcedLevel: integer("announced_level").notNull().default(0),
     /** Revoked or suspended: no badge, off the leaderboard. */
     hiddenAt: timestamp("hidden_at", { withTimezone: true }),
     syncedVersion: integer("synced_version").notNull().default(0),
