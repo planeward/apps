@@ -21,6 +21,21 @@ set -euo pipefail
 
 CLOUDFLARED_VERSION="2026.3.0"
 
+# Pasted values often carry the dashboard's header prefix, quotes or a trailing
+# newline; Access answers 401 to any of those. Clean them, then show the ID and
+# the secret's length (never the secret) so they can be checked against the token.
+clean() {
+	printf '%s' "$1" | tr -d '\r\n' \
+		| sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//; s/^"(.*)"$/\1/; s/^'"'"'(.*)'"'"'$/\1/; s/^CF-Access-Client-(Id|Secret)[[:space:]]*:[[:space:]]*//I; s/[[:space:]]+$//'
+}
+CF_ACCESS_CLIENT_ID="$(clean "$CF_ACCESS_CLIENT_ID")"
+CF_ACCESS_CLIENT_SECRET="$(clean "$CF_ACCESS_CLIENT_SECRET")"
+echo "Service token ${CF_ACCESS_CLIENT_ID} (secret: ${#CF_ACCESS_CLIENT_SECRET} characters)"
+case "$CF_ACCESS_CLIENT_ID" in
+	*.access) ;;
+	*) echo "CF_ACCESS_CLIENT_ID should end in .access" >&2; exit 1 ;;
+esac
+
 # Try the tunnel's WebSocket handshake first, the way cloudflared will, so a
 # refusal fails here with its HTTP status instead of a bare "websocket: bad
 # handshake" in the middle of the migration. 101 means the edge accepted it.
