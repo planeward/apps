@@ -25,6 +25,7 @@
   // PLANEWARD_* values) override these. Secrets stay in the dashboard
   // (Workers & Pages › planeward-app-leveling › Settings › Variables and Secrets).
   "vars": {
+    "PLANEWARD_APP_ID": "cmx1vobgk023v07okcuq6qxy8",
     "PLANEWARD_BASE_URL": "https://app.planeward.com",
   },
   "observability": {
