@@ -21,6 +21,21 @@ set -euo pipefail
 
 CLOUDFLARED_VERSION="2026.3.0"
 
+# Ask Access first, so a refused token fails here with a clear message rather
+# than as a "websocket: bad handshake" in the middle of the migration.
+access_status="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 \
+	-H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" \
+	-H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}" \
+	"https://${DB_TUNNEL_HOSTNAME}/" || true)"
+case "$access_status" in
+	302 | 401 | 403)
+		echo "Cloudflare Access refused the service token for ${DB_TUNNEL_HOSTNAME} (HTTP ${access_status})." >&2
+		echo "Check the Access application for that hostname has a Service Auth policy that includes this token," >&2
+		echo "and that CF_ACCESS_CLIENT_ID is the full ID ending in .access." >&2
+		exit 1
+		;;
+esac
+
 port="$(node -e 'const u = new URL(process.env.DATABASE_URL); console.log(u.port || 5432)')"
 host="$(node -e 'console.log(new URL(process.env.DATABASE_URL).hostname)')"
 if [ "$host" != "localhost" ] && [ "$host" != "127.0.0.1" ]; then
