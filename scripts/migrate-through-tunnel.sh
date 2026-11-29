@@ -21,17 +21,33 @@ set -euo pipefail
 
 CLOUDFLARED_VERSION="2026.3.0"
 
-# Ask Access first, so a refused token fails here with a clear message rather
-# than as a "websocket: bad handshake" in the middle of the migration.
-access_status="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 \
+# Try the tunnel's WebSocket handshake first, the way cloudflared will, so a
+# refusal fails here with its HTTP status instead of a bare "websocket: bad
+# handshake" in the middle of the migration. 101 means the edge accepted it.
+probe_body="$(mktemp)"
+show_response() {
+	# The page title names the error (Access, or a Cloudflare 5xx); no secrets in it.
+	title="$(grep -oE '<title>[^<]*' "$probe_body" | head -1 | sed 's/<title>//')"
+	echo "  ${title:-$(head -c 200 "$probe_body" | tr -s '[:space:]' ' ')}" >&2
+}
+handshake_status="$(curl -s -o "$probe_body" -w '%{http_code}' --max-time 15 \
 	-H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" \
 	-H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}" \
+	-H "Connection: Upgrade" -H "Upgrade: websocket" \
+	-H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" \
 	"https://${DB_TUNNEL_HOSTNAME}/" || true)"
-case "$access_status" in
+echo "Tunnel handshake for ${DB_TUNNEL_HOSTNAME}: HTTP ${handshake_status}"
+case "$handshake_status" in
+	101) ;;
 	302 | 401 | 403)
-		echo "Cloudflare Access refused the service token for ${DB_TUNNEL_HOSTNAME} (HTTP ${access_status})." >&2
-		echo "Check the Access application for that hostname has a Service Auth policy that includes this token," >&2
-		echo "and that CF_ACCESS_CLIENT_ID is the full ID ending in .access." >&2
+		echo "Cloudflare Access refused the service token. Check the Access application for that hostname has a" >&2
+		echo "Service Auth policy that includes this token, and that CF_ACCESS_CLIENT_ID is the full ID ending in .access." >&2
+		show_response
+		exit 1
+		;;
+	*)
+		echo "The tunnel didn't accept the connection:" >&2
+		show_response
 		exit 1
 		;;
 esac
