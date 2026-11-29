@@ -5,7 +5,10 @@
   // TanStack Start's Worker entry; @cloudflare/vite-plugin adds the static assets.
   "main": "@tanstack/react-start/server-entry",
   "compatibility_date": "2026-11-15",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
   // Non-production branches deploy with `pnpm cf:upload` and get a preview URL.
   "preview_urls": true,
   // Postgres through Hyperdrive (pooled connections next to the database).
@@ -17,7 +20,7 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "00000000000000000000000000000000",
+      "id": "db00e0ff96ed4e3899594a14bf6030fe",
       "localConnectionString": "postgres://planeward_app:planeward_app@localhost:5442/planeward_app",
     },
   ],
