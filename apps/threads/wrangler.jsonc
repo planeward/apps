@@ -16,7 +16,7 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "d08a29ec88a64287bd496c8853232bce",
+      "id": "66f96de96d404164b35589896bc703ae",
       "localConnectionString": "postgres://planeward_app:planeward_app@localhost:5439/planeward_app",
     },
   ],
