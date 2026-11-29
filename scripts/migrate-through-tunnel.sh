@@ -30,7 +30,7 @@ show_response() {
 	title="$(grep -oE '<title>[^<]*' "$probe_body" | head -1 | sed 's/<title>//')"
 	echo "  ${title:-$(head -c 200 "$probe_body" | tr -s '[:space:]' ' ')}" >&2
 }
-handshake_status="$(curl -s -o "$probe_body" -w '%{http_code}' --max-time 15 \
+handshake_status="$(curl -s --http1.1 -o "$probe_body" -w '%{http_code}' --max-time 15 \
 	-H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" \
 	-H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}" \
 	-H "Connection: Upgrade" -H "Upgrade: websocket" \
