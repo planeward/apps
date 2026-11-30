@@ -17,10 +17,17 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "00000000000000000000000000000000",
+      "id": "6fbed7b9fb9d4a2bb82a54c73391c28b",
       "localConnectionString": "postgres://planeward_app:planeward_app@localhost:5443/planeward_app",
     },
   ],
+  // Production values that aren't secret. Locally, `.env` (and the emulator's
+  // PLANEWARD_* values) override these. Secrets stay in the dashboard
+  // (Workers & Pages › planeward-app-polls › Settings › Variables and Secrets).
+  "vars": {
+    "PLANEWARD_APP_ID": "cmx2wl2wz000i06qbghq3d6jd",
+    "PLANEWARD_BASE_URL": "https://app.planeward.com",
+  },
   "observability": {
     "enabled": true,
   },
