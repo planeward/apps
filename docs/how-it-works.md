@@ -41,7 +41,6 @@ Each folder in `apps/` is a separate Planeward app. Nothing app-specific lives a
 | `apps/website-embed`       | 3014 | 5442     | 4609     |
 | `apps/polls`               | 3015 | 5443     | 4610     |
 | `apps/content`             | 3016 | 5444     | 4611     |
-| `apps/youtube`             | 3017 | 5445     | 4612     |
 
 A Worker can't reuse a connection across requests, so the app calls `getDb()` per request instead of importing a shared client.
 

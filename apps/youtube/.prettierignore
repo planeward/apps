@@ -1,7 +1,0 @@
-node_modules
-.turbo
-.tanstack
-dist
-drizzle/meta
-src/routeTree.gen.ts
-.wrangler

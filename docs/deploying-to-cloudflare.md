@@ -118,7 +118,6 @@ flowchart LR
    | website-embed | 15442     |
    | polls         | 15443     |
    | content       | 15444     |
-   | youtube       | 15445     |
 
 2. **Tunnel.** Reuse the server's existing tunnel, the one whose other routes point at `localhost`, since `cloudflared` runs on the server itself. Under **Zero Trust › Networks › Tunnels**, add a **Published application route** for each app:
    - hostname `<app>-db.planeward.com`
